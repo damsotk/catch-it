@@ -1,7 +1,9 @@
+import { useRef } from "react";
 import type { RouteSearchRequest } from "@catch-it/core";
 import { CollapsibleRow } from "./CollapsibleRow";
 import { ArrowGlyph, ClockGlyph, PinGlyph } from "@/components/ui/icons";
 import { RouteInputRow, RouteSubmitRow } from "./RouteInputRow";
+import { StopInput } from "./StopInput";
 import { useRouteSearchForm } from "../hooks/useRouteSearchForm";
 
 const PLACE_INPUT_CLASS =
@@ -19,31 +21,38 @@ export function RouteSearchForm({
   onSearch,
 }: RouteSearchFormProps) {
   const form = useRouteSearchForm(onSearch);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="mx-5 mt-1 shrink-0 overflow-hidden rounded-2xl bg-[#1f2423]">
+    <div
+      ref={cardRef}
+      className="mx-5 mt-1 shrink-0 overflow-hidden rounded-2xl bg-[#1f2423]"
+    >
       <CollapsibleRow expanded={expanded} order={1}>
-        <RouteInputRow icon={<ArrowGlyph />} tone="blue" isFirst>
-          <input
-            value={form.origin}
-            onChange={(event) => form.setOrigin(event.target.value)}
-            onKeyDown={form.submitOnEnter}
-            placeholder="From"
-            className={PLACE_INPUT_CLASS}
-          />
-        </RouteInputRow>
+        <StopInput
+          icon={<ArrowGlyph />}
+          tone="blue"
+          isFirst
+          placeholder="From"
+          value={form.origin}
+          onChange={form.setOrigin}
+          onSubmit={form.submit}
+          cardRef={cardRef}
+          className={PLACE_INPUT_CLASS}
+        />
       </CollapsibleRow>
 
       <CollapsibleRow expanded={expanded} order={2}>
-        <RouteInputRow icon={<PinGlyph />} tone="gray">
-          <input
-            value={form.destination}
-            onChange={(event) => form.setDestination(event.target.value)}
-            onKeyDown={form.submitOnEnter}
-            placeholder="To"
-            className={PLACE_INPUT_CLASS}
-          />
-        </RouteInputRow>
+        <StopInput
+          icon={<PinGlyph />}
+          tone="gray"
+          placeholder="To"
+          value={form.destination}
+          onChange={form.setDestination}
+          onSubmit={form.submit}
+          cardRef={cardRef}
+          className={PLACE_INPUT_CLASS}
+        />
       </CollapsibleRow>
 
       <CollapsibleRow expanded={expanded} order={3}>

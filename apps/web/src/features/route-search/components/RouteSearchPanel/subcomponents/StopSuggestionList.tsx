@@ -1,0 +1,131 @@
+import { useLayoutEffect, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { LineBadge } from "@/components/ui/LineBadge";
+import { normalizeStopName, type StopSuggestion } from "@/features/stops";
+import { MODE_COLORS } from "@/features/stops/constants/transitModes";
+
+const MAX_VISIBLE_LINES = 3;
+const ITEM_STAGGER_MS = 35;
+const LIST_GAP_PX = 4;
+
+type Position = { top: number; left: number; width: number };
+
+function useAnchoredPosition(
+  rowRef: RefObject<HTMLElement | null>,
+  cardRef: RefObject<HTMLElement | null>,
+) {
+  const [position, setPosition] = useState<Position | null>(null);
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const row = rowRef.current?.getBoundingClientRect();
+      const card = cardRef.current?.getBoundingClientRect();
+      if (!row || !card) return;
+      setPosition({
+        top: row.bottom + LIST_GAP_PX,
+        left: card.left,
+        width: card.width,
+      });
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [cardRef, rowRef]);
+
+  return position;
+}
+
+function splitMatch(name: string, query: string) {
+  const needle = normalizeStopName(query.trim());
+  const normalized = normalizeStopName(name);
+  const start = normalized.indexOf(needle);
+  if (!needle || start === -1 || normalized.length !== name.length) {
+    return [name, "", ""];
+  }
+  const end = start + needle.length;
+  return [name.slice(0, start), name.slice(start, end), name.slice(end)];
+}
+
+type StopSuggestionListProps = {
+  id: string;
+  query: string;
+  suggestions: StopSuggestion[];
+  activeIndex: number;
+  rowRef: RefObject<HTMLElement | null>;
+  cardRef: RefObject<HTMLElement | null>;
+  onHighlight: (index: number) => void;
+  onPick: (suggestion: StopSuggestion) => void;
+};
+
+export function StopSuggestionList({
+  id,
+  query,
+  suggestions,
+  activeIndex,
+  rowRef,
+  cardRef,
+  onHighlight,
+  onPick,
+}: StopSuggestionListProps) {
+  const position = useAnchoredPosition(rowRef, cardRef);
+  if (!position) return null;
+
+  return createPortal(
+    <ul
+      id={id}
+      role="listbox"
+      className="fixed z-30 overflow-hidden rounded-2xl border border-white/10 bg-[#23262e]/90 py-1 shadow-xl shadow-black/50 backdrop-blur-2xl"
+      style={position}
+    >
+      {suggestions.map((suggestion, index) => {
+        const [before, match, after] = splitMatch(suggestion.name, query);
+        const visibleLines = suggestion.lines.slice(0, MAX_VISIBLE_LINES);
+        const hiddenCount = suggestion.lines.length - visibleLines.length;
+
+        return (
+          <li
+            key={suggestion.name}
+            id={`${id}-${index}`}
+            role="option"
+            aria-selected={index === activeIndex}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onPick(suggestion)}
+            onMouseEnter={() => onHighlight(index)}
+            className={`flex animate-suggestion-in cursor-pointer items-center gap-2.5 px-4 py-2.5 transition-colors duration-150 ${
+              index === activeIndex ? "bg-white/[0.08]" : ""
+            }`}
+            style={{ animationDelay: `${index * ITEM_STAGGER_MS}ms` }}
+          >
+            <span
+              aria-hidden
+              className="h-2 w-2 shrink-0 rounded-full"
+              style={{ backgroundColor: MODE_COLORS[suggestion.mode] }}
+            />
+            <span className="min-w-0 flex-1 truncate text-sm text-neutral-400">
+              {before}
+              <span className="font-semibold text-neutral-100">{match}</span>
+              {after}
+            </span>
+            <span className="flex shrink-0 items-center gap-1">
+              {visibleLines.map((line) => (
+                <LineBadge
+                  key={`${line.mode}-${line.name}`}
+                  name={line.name}
+                  color={line.color ?? MODE_COLORS[line.mode]}
+                  variant="outline"
+                />
+              ))}
+              {hiddenCount > 0 && (
+                <span className="text-[11px] leading-5 text-white/50">
+                  +{hiddenCount}
+                </span>
+              )}
+            </span>
+          </li>
+        );
+      })}
+    </ul>,
+    document.body,
+  );
+}
