@@ -6,7 +6,6 @@ import {
   MapPickBanner,
   RouteLayer,
   RouteSearchPanel,
-  showInUrl,
   useRouteFromUrl,
   useRouteSearch,
   useRouteSearchForm,
@@ -27,14 +26,8 @@ export default function Home() {
   const form = useRouteSearchForm({
     found: result,
     hasSavedRoutes: savedRoutes.routes.length > 0,
-    onSearch: (request) => {
-      showInUrl(request);
-      search(request);
-    },
-    onReset: () => {
-      showInUrl(null);
-      reset();
-    },
+    onSearch: search,
+    onReset: reset,
   });
   useRouteFromUrl(form.run);
   const options = result?.options ?? NO_OPTIONS;
