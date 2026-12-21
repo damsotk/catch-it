@@ -1,6 +1,14 @@
+export type Coordinates = {
+  lat: number;
+  lon: number;
+};
+
 export type RouteSearchRequest = {
   origin: string;
   destination: string;
+  // Coordinates to walk from or to; the name is then only a label.
+  originLocation?: Coordinates;
+  destinationLocation?: Coordinates;
   time?: string;
 };
 

@@ -70,6 +70,11 @@ export function findMetroEntrances(legs: RouteLeg[]): EntrancePoint[] {
   });
 }
 
+// Where the walk begins, when the trip does not start at a stop.
+export function findStart([first]: RouteLeg[]): Position | null {
+  return first?.transfer ? (first.geometry[0] ?? null) : null;
+}
+
 export function findFinish(legs: RouteLeg[]): Position | null {
   for (let i = legs.length - 1; i >= 0; i -= 1) {
     const { geometry } = legs[i];

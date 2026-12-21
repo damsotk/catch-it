@@ -4,6 +4,7 @@ import { ArrowGlyph, ClockGlyph, PinGlyph } from "@/components/ui/icons";
 import { RouteInputRow, RouteSubmitRow } from "./RouteInputRow";
 import { StopInput } from "./StopInput";
 import { SwapButton } from "./SwapButton";
+import { isMyLocation } from "@/features/route-search/utils/myLocation";
 import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
 
 const PLACE_INPUT_CLASS =
@@ -37,6 +38,7 @@ export function RouteSearchForm({
               placeholder="From"
               stopIndex={form.stopIndex}
               invalid={form.originInvalid}
+              offerLocation={!isMyLocation(form.query.destination)}
               value={form.query.origin}
               onChange={form.setOrigin}
               onClear={() => form.clear("origin")}
@@ -53,6 +55,7 @@ export function RouteSearchForm({
               placeholder="To"
               stopIndex={form.stopIndex}
               invalid={form.destinationInvalid}
+              offerLocation={!isMyLocation(form.query.origin)}
               value={form.query.destination}
               onChange={form.setDestination}
               onClear={() => form.clear("destination")}

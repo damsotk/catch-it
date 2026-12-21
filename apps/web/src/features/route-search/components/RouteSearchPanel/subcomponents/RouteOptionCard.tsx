@@ -9,6 +9,12 @@ function transfersLabel(transfers: number) {
   return transfers === 1 ? "1 transfer" : `${transfers} transfers`;
 }
 
+// The walk to the first stop, when the trip starts at the user's location.
+function firstWalkLabel([first]: RouteOption["legs"]) {
+  if (!first?.transfer) return null;
+  return `${formatDuration(Math.max(60, first.alightTime - first.boardTime))} walk first`;
+}
+
 type RouteOptionCardProps = {
   option: RouteOption;
   selected: boolean;
@@ -20,6 +26,7 @@ export function RouteOptionCard({
   selected,
   onSelect,
 }: RouteOptionCardProps) {
+  const firstWalk = firstWalkLabel(option.legs);
   const rides = option.legs.filter((leg) => !leg.transfer);
 
   return (
@@ -70,6 +77,7 @@ export function RouteOptionCard({
       <div className="mt-2.5 flex items-center gap-2">
         <span className="text-xs text-neutral-400">
           {transfersLabel(option.transfers)}
+          {firstWalk && ` · ${firstWalk}`}
         </span>
         {option.isFastest && (
           <span className="rounded-full bg-[#2ed058]/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#2ed058]">

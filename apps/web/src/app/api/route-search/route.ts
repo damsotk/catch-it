@@ -1,15 +1,18 @@
 import { NextResponse } from "next/server";
 import type {
+  Coordinates,
   RouteLeg,
   RouteLegStop,
   RouteSearchRequest,
   RouteSearchResult,
 } from "@catch-it/core";
 import { resolveDeparture, toDateNum } from "@/server/gtfs/pragueTime.mjs";
-import { searchDepartures } from "@/server/gtfs/search.mjs";
+import { searchDepartures, walkBetween } from "@/server/gtfs/search.mjs";
 import {
   findStopsByName,
   getTimetable,
+  placeFromLocation,
+  placeFromStops,
   sliceShape,
 } from "@/server/gtfs/timetable.mjs";
 import type {
@@ -105,6 +108,34 @@ function toWireLeg(leg: EngineLeg, timetable: Timetable): RouteLeg {
   };
 }
 
+class PlaceError extends Error {}
+
+const isCoordinates = (value: unknown): value is Coordinates =>
+  typeof value === "object" &&
+  value !== null &&
+  Number.isFinite((value as Coordinates).lat) &&
+  Number.isFinite((value as Coordinates).lon);
+
+function findPlace(
+  timetable: Timetable,
+  name: string,
+  location: Coordinates | undefined,
+) {
+  const place = isCoordinates(location)
+    ? placeFromLocation(timetable, name, location)
+    : placeFromStops(findStopsByName(timetable, name));
+
+  if (place.walks.size === 0) {
+    throw new PlaceError(
+      place.location
+        ? "There are no stops within walking distance of your location."
+        : `There is no stop called "${name}".`,
+    );
+  }
+
+  return place;
+}
+
 export async function POST(request: Request) {
   let body: Partial<RouteSearchRequest>;
   try {
@@ -134,28 +165,38 @@ export async function POST(request: Request) {
     );
   }
 
-  const origins = findStopsByName(timetable, origin);
-  if (origins.length === 0) {
-    return error(`There is no stop called "${origin}".`, 404);
+  let from;
+  let to;
+  try {
+    from = findPlace(timetable, origin, body.originLocation);
+    to = findPlace(timetable, destination, body.destinationLocation);
+  } catch (cause) {
+    if (cause instanceof PlaceError) return error(cause.message, 404);
+    throw cause;
   }
 
-  const destinations = findStopsByName(timetable, destination);
-  if (destinations.length === 0) {
-    return error(`There is no stop called "${destination}".`, 404);
+  const walkSec = walkBetween(from, to);
+  if (walkSec === 0) {
+    return error("The start and the destination are the same place.", 400);
   }
 
   const options: EngineOption[] = searchDepartures(
     timetable,
-    origins,
-    destinations,
+    from,
+    to,
     date,
     startTimeSec,
     MAX_OPTIONS,
   );
 
+  if (options.length === 0 && walkSec !== null) {
+    const minutes = Math.max(1, Math.round(walkSec / 60));
+    return error(`It is quicker to walk: about ${minutes} min.`, 404);
+  }
+
   if (options.length === 0) {
     return error(
-      `No route found from "${origin}" to "${destination}" within the round limit.`,
+      `No connection found from "${origin}" to "${destination}" at this time.`,
       404,
     );
   }

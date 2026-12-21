@@ -1,5 +1,8 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import { ArrowGlyph } from "@/components/ui/icons";
+import { MY_LOCATION } from "@/features/route-search/utils/myLocation";
+import type { PlaceSuggestion } from "../hooks/useStopCombobox";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { normalizeStopName, type StopSuggestion } from "@/features/stops";
 import { MODE_COLORS } from "@/features/stops/constants/transitModes";
@@ -52,15 +55,70 @@ function splitMatch(name: string, query: string) {
   return [name.slice(0, start), name.slice(start, end), name.slice(end)];
 }
 
+function LocationSuggestion() {
+  return (
+    <>
+      <span className="-ml-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] [&>svg]:h-2.5 [&>svg]:w-2.5">
+        <ArrowGlyph />
+      </span>
+      <span className="-ml-1 text-sm font-semibold text-neutral-100">
+        {MY_LOCATION}
+      </span>
+    </>
+  );
+}
+
+function StopSuggestionContent({
+  suggestion,
+  query,
+}: {
+  suggestion: StopSuggestion;
+  query: string;
+}) {
+  const [before, match, after] = splitMatch(suggestion.name, query);
+  const visibleLines = suggestion.lines.slice(0, MAX_VISIBLE_LINES);
+  const hiddenCount = suggestion.lines.length - visibleLines.length;
+
+  return (
+    <>
+      <span
+        aria-hidden
+        className="h-2 w-2 shrink-0 rounded-full"
+        style={{ backgroundColor: MODE_COLORS[suggestion.mode] }}
+      />
+      <span className="min-w-0 flex-1 truncate text-sm text-neutral-400">
+        {before}
+        <span className="font-semibold text-neutral-100">{match}</span>
+        {after}
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        {visibleLines.map((line) => (
+          <LineBadge
+            key={`${line.mode}-${line.name}`}
+            name={line.name}
+            color={line.color ?? MODE_COLORS[line.mode]}
+            variant="outline"
+          />
+        ))}
+        {hiddenCount > 0 && (
+          <span className="text-[11px] leading-5 text-white/50">
+            +{hiddenCount}
+          </span>
+        )}
+      </span>
+    </>
+  );
+}
+
 type StopSuggestionListProps = {
   id: string;
   query: string;
-  suggestions: StopSuggestion[];
+  suggestions: PlaceSuggestion[];
   activeIndex: number;
   rowRef: RefObject<HTMLElement | null>;
   cardRef: RefObject<HTMLElement | null>;
   onHighlight: (index: number) => void;
-  onPick: (suggestion: StopSuggestion) => void;
+  onPick: (suggestion: PlaceSuggestion) => void;
 };
 
 export function StopSuggestionList({
@@ -83,53 +141,27 @@ export function StopSuggestionList({
       className="fixed z-30 overflow-hidden rounded-2xl border border-white/10 bg-[#23262e]/90 py-1 shadow-xl shadow-black/50 backdrop-blur-2xl"
       style={position}
     >
-      {suggestions.map((suggestion, index) => {
-        const [before, match, after] = splitMatch(suggestion.name, query);
-        const visibleLines = suggestion.lines.slice(0, MAX_VISIBLE_LINES);
-        const hiddenCount = suggestion.lines.length - visibleLines.length;
-
-        return (
-          <li
-            key={suggestion.name}
-            id={`${id}-${index}`}
-            role="option"
-            aria-selected={index === activeIndex}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onPick(suggestion)}
-            onMouseEnter={() => onHighlight(index)}
-            className={`flex animate-suggestion-in cursor-pointer items-center gap-2.5 px-4 py-2.5 transition-colors duration-150 ${
-              index === activeIndex ? "bg-white/[0.08]" : ""
-            }`}
-            style={{ animationDelay: `${index * ITEM_STAGGER_MS}ms` }}
-          >
-            <span
-              aria-hidden
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{ backgroundColor: MODE_COLORS[suggestion.mode] }}
-            />
-            <span className="min-w-0 flex-1 truncate text-sm text-neutral-400">
-              {before}
-              <span className="font-semibold text-neutral-100">{match}</span>
-              {after}
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              {visibleLines.map((line) => (
-                <LineBadge
-                  key={`${line.mode}-${line.name}`}
-                  name={line.name}
-                  color={line.color ?? MODE_COLORS[line.mode]}
-                  variant="outline"
-                />
-              ))}
-              {hiddenCount > 0 && (
-                <span className="text-[11px] leading-5 text-white/50">
-                  +{hiddenCount}
-                </span>
-              )}
-            </span>
-          </li>
-        );
-      })}
+      {suggestions.map((suggestion, index) => (
+        <li
+          key={suggestion === MY_LOCATION ? MY_LOCATION : suggestion.name}
+          id={`${id}-${index}`}
+          role="option"
+          aria-selected={index === activeIndex}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => onPick(suggestion)}
+          onMouseEnter={() => onHighlight(index)}
+          className={`flex animate-suggestion-in cursor-pointer items-center gap-2.5 px-4 py-2.5 transition-colors duration-150 ${
+            index === activeIndex ? "bg-white/[0.08]" : ""
+          }`}
+          style={{ animationDelay: `${index * ITEM_STAGGER_MS}ms` }}
+        >
+          {suggestion === MY_LOCATION ? (
+            <LocationSuggestion />
+          ) : (
+            <StopSuggestionContent suggestion={suggestion} query={query} />
+          )}
+        </li>
+      ))}
     </ul>,
     document.body,
   );

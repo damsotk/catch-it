@@ -1,6 +1,5 @@
 import { Marker } from "react-map-gl/maplibre";
 import { LineBadge } from "@/components/ui/LineBadge";
-import { FINISH_COLOR } from "../constants/routeStyle";
 import type { Boarding, Position } from "../utils/routeGeometry";
 
 export function BoardingMarker({ boarding }: { boarding: Boarding }) {
@@ -36,12 +35,18 @@ export function EntranceMarker({ position, color }: EntranceMarkerProps) {
   );
 }
 
-export function FinishMarker({ position }: { position: Position }) {
+export function EndpointMarker({
+  position,
+  color,
+}: {
+  position: Position;
+  color: string;
+}) {
   return (
     <Marker longitude={position[0]} latitude={position[1]}>
       <span
         className="block h-3.5 w-3.5 rounded-full ring-2 ring-white"
-        style={{ backgroundColor: FINISH_COLOR }}
+        style={{ backgroundColor: color }}
       />
     </Marker>
   );

@@ -6,6 +6,7 @@ import { searchDepartures } from "../src/server/gtfs/search.mjs";
 import {
   findStopsByName,
   getTimetable,
+  placeFromStops,
   sliceShape,
 } from "../src/server/gtfs/timetable.mjs";
 
@@ -39,8 +40,8 @@ const { date, startTimeSec } = resolveDeparture(time);
 const startedAt = Date.now();
 const options = searchDepartures(
   timetable,
-  origins,
-  destinations,
+  placeFromStops(origins),
+  placeFromStops(destinations),
   date,
   startTimeSec,
   15,

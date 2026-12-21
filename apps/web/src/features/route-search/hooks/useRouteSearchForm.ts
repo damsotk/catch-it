@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import type { RouteSearchRequest } from "@catch-it/core";
 import { buildStopNameIndex, findStopName, useStops } from "@/features/stops";
+import { isMyLocation, MY_LOCATION } from "../utils/myLocation";
 
 export type RouteQuery = {
   origin: string;
@@ -32,8 +33,10 @@ export function useRouteSearchForm({
 
   // Until the stop list has loaded there is nothing to check against; the
   // server only accepts exact names anyway.
-  const resolvePlace = (value: string) =>
-    stopIndex.length > 0 ? findStopName(stopIndex, value) : value.trim();
+  const resolvePlace = (value: string) => {
+    if (isMyLocation(value)) return MY_LOCATION;
+    return stopIndex.length > 0 ? findStopName(stopIndex, value) : value.trim();
+  };
 
   const run = (next: RouteQuery) => {
     const origin = resolvePlace(next.origin);

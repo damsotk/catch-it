@@ -1,8 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { searchRoutes } from "@catch-it/api-client";
 import type { RouteSearchRequest, RouteSearchResult } from "@catch-it/core";
+import { locate } from "@/lib/locate";
+import { isMyLocation } from "../utils/myLocation";
 
 export type RouteSearchStatus = "idle" | "loading" | "success" | "error";
+
+async function withLocation(
+  request: RouteSearchRequest,
+): Promise<RouteSearchRequest> {
+  const fromMe = isMyLocation(request.origin);
+  const toMe = isMyLocation(request.destination);
+  if (!fromMe && !toMe) return request;
+
+  const position = await locate();
+  return {
+    ...request,
+    ...(fromMe && { originLocation: position }),
+    ...(toMe && { destinationLocation: position }),
+  };
+}
 
 export function useRouteSearch() {
   const [status, setStatus] = useState<RouteSearchStatus>("idle");
@@ -23,7 +40,10 @@ export function useRouteSearch() {
     setError(null);
 
     try {
-      const next = await searchRoutes(request, { signal: controller.signal });
+      const located = await withLocation(request);
+      if (controller.signal.aborted) return;
+
+      const next = await searchRoutes(located, { signal: controller.signal });
       if (controller.signal.aborted) return;
 
       setResult(next);

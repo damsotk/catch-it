@@ -8,6 +8,7 @@ import { useStopCombobox } from "../hooks/useStopCombobox";
 type StopInputProps = {
   stopIndex: IndexedStopName[];
   invalid: boolean;
+  offerLocation: boolean;
   icon: ReactNode;
   tone: "blue" | "gray";
   isFirst?: boolean;
@@ -23,6 +24,7 @@ type StopInputProps = {
 export function StopInput({
   stopIndex,
   invalid,
+  offerLocation,
   icon,
   tone,
   isFirst,
@@ -40,6 +42,7 @@ export function StopInput({
   const combobox = useStopCombobox({
     index: stopIndex,
     value,
+    offerLocation,
     onChange,
     onSubmit,
   });

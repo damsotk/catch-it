@@ -25,25 +25,11 @@ function reconstructPath(reached, destination, timetable) {
     const entry = reached.get(current);
     if (!entry || entry.boardStop === null) break;
 
-    const base = {
-      boardStopName: stops[entry.boardStop].name,
-      boardTime: entry.boardTime,
-      alightStopName: stops[current].name,
-      alightTime: entry.time,
-    };
+    const from = stops[entry.boardStop];
+    const to = stops[current];
 
     if (entry.pattern === null) {
-      legs.unshift({
-        ...base,
-        transfer: true,
-        routeName: null,
-        routeColor: null,
-        headsign: null,
-        stops: [stops[entry.boardStop], stops[current]],
-        shapeId: null,
-        boardDist: null,
-        alightDist: null,
-      });
+      legs.unshift(walkLeg(from, to, entry.boardTime, entry.time));
     } else {
       const { routeId, headsign, shapeId } = patterns.info[entry.pattern];
       const route = routes.get(routeId);
@@ -52,8 +38,11 @@ function reconstructPath(reached, destination, timetable) {
       const alightCall = firstCall + entry.alightPosition;
 
       legs.unshift({
-        ...base,
         transfer: false,
+        boardStopName: from.name,
+        boardTime: entry.boardTime,
+        alightStopName: to.name,
+        alightTime: entry.time,
         routeName: route?.shortName || route?.longName || null,
         routeColor: route?.color ?? null,
         headsign,
@@ -70,7 +59,24 @@ function reconstructPath(reached, destination, timetable) {
     current = entry.boardStop;
   }
 
-  return legs;
+  return { legs, originStop: current };
+}
+
+function walkLeg(from, to, boardTime, alightTime) {
+  return {
+    transfer: true,
+    routeName: null,
+    routeColor: null,
+    headsign: null,
+    boardStopName: from.name,
+    boardTime,
+    alightStopName: to.name,
+    alightTime,
+    stops: [from, to],
+    shapeId: null,
+    boardDist: null,
+    alightDist: null,
+  };
 }
 
 // Index of the first trip in trips[from..to) leaving `position` at `time` or
@@ -86,17 +92,19 @@ function firstCatchable({ timeStart, dep }, trips, from, to, position, time) {
   return low;
 }
 
-function searchRoute(timetable, services, origins, destinations, startTime) {
+// `origin` and `destination` are places: the stops they can be entered through,
+// each with the seconds it takes to walk there.
+function searchRoute(timetable, services, origin, destination, startTime) {
   const { stops, stopsByNode, callsByStop, patterns } = timetable;
   const { callStart, callStop, timeStart, arr, dep } = patterns;
 
   const reached = new Map();
-  for (const stop of origins) {
-    reached.set(stop, { time: startTime, boardStop: null });
+  for (const [stop, walk] of origin.walks) {
+    reached.set(stop, { time: startTime + walk, boardStop: null });
   }
 
   let bestArrival = startTime + MAX_JOURNEY_SEC;
-  let frontier = new Set(origins);
+  let frontier = new Set(origin.walks.keys());
 
   for (let round = 0; round < MAX_ROUNDS && frontier.size > 0; round += 1) {
     const updates = new Map();
@@ -107,7 +115,10 @@ function searchRoute(timetable, services, origins, destinations, startTime) {
       if (updates.get(stop)?.time <= candidate.time) return;
 
       updates.set(stop, candidate);
-      if (destinations.has(stop)) bestArrival = candidate.time;
+      const walk = destination.walks.get(stop);
+      if (walk !== undefined) {
+        bestArrival = Math.min(bestArrival, candidate.time + walk);
+      }
     };
 
     // Each pattern is ridden once, from the first frontier stop on its way.
@@ -185,15 +196,53 @@ function searchRoute(timetable, services, origins, destinations, startTime) {
   }
 
   let best = null;
-  for (const stop of destinations) {
-    const time = reached.get(stop)?.time;
-    if (time === undefined) continue;
-    if (best === null || time < reached.get(best).time) best = stop;
+  let arrival = Infinity;
+  for (const [stop, walk] of destination.walks) {
+    const time = reached.get(stop)?.time + walk;
+    if (time < arrival) {
+      best = stop;
+      arrival = time;
+    }
   }
   if (best === null) return null;
 
-  const legs = reconstructPath(reached, best, timetable);
-  return legs.length > 0 ? legs : null;
+  const { legs, originStop } = reconstructPath(reached, best, timetable);
+  if (legs.length === 0) return null;
+
+  if (origin.location) {
+    const { boardTime } = legs[0];
+    legs.unshift(
+      walkLeg(
+        origin.location,
+        stops[originStop],
+        boardTime - origin.walks.get(originStop),
+        boardTime,
+      ),
+    );
+  }
+  if (destination.location) {
+    legs.push(
+      walkLeg(
+        stops[best],
+        destination.location,
+        arrival - destination.walks.get(best),
+        arrival,
+      ),
+    );
+  }
+
+  return legs;
+}
+
+// Seconds it takes to get there on foot, or null when it is too far to walk.
+export function walkBetween(origin, destination) {
+  let best = null;
+  for (const [stop, walk] of origin.walks) {
+    const rest = destination.walks.get(stop);
+    if (rest === undefined) continue;
+    if (best === null || walk + rest < best) best = walk + rest;
+  }
+  return best;
 }
 
 // Night trips belong to the day they started on ("24:40" is 0:40 the next
@@ -219,14 +268,14 @@ function summarize(legs) {
 
 export function searchDepartures(
   timetable,
-  origins,
-  destinations,
+  origin,
+  destination,
   date,
   startTimeSec,
   maxOptions = 15,
 ) {
   const services = servicesAround(timetable, date);
-  const destinationSet = new Set(destinations);
+  const canWalk = walkBetween(origin, destination) !== null;
   const options = [];
   let departAfter = startTimeSec;
   let waitUntil = departAfter + MAX_WAIT_SEC;
@@ -235,12 +284,13 @@ export function searchDepartures(
     const legs = searchRoute(
       timetable,
       services,
-      origins,
-      destinationSet,
+      origin,
+      destination,
       departAfter,
     );
 
     if (!legs) {
+      if (canWalk) break;
       departAfter += WAIT_STEP_SEC;
       if (departAfter > waitUntil) break;
       continue;

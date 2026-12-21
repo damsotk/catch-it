@@ -120,6 +120,62 @@ export function normalizeStopName(value) {
   return value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
+const WALK_SPEED_MPS = 1.25;
+// Streets are longer than the straight line between two points.
+const WALK_DETOUR = 1.3;
+const COMFORTABLE_WALK_M = 1000;
+const LONGEST_WALK_M = 4000;
+const MAX_FAR_STOPS = 5;
+const METERS_PER_DEGREE = 111_320;
+
+export function placeFromStops(stopIndexes) {
+  return {
+    walks: new Map(stopIndexes.map((stop) => [stop, 0])),
+    location: null,
+  };
+}
+
+// Every stop within a comfortable walk, or just the nearest few further out.
+export function placeFromLocation({ stops, callsByStop }, name, { lat, lon }) {
+  const lonScale = Math.cos((lat * Math.PI) / 180);
+
+  const nearby = stops
+    .map((stop, index) => ({
+      index,
+      meters:
+        Math.hypot((stop.lon - lon) * lonScale, stop.lat - lat) *
+        METERS_PER_DEGREE,
+    }))
+    .filter(
+      ({ index, meters }) =>
+        meters <= LONGEST_WALK_M && callsByStop[index].length > 0,
+    )
+    .sort((a, b) => a.meters - b.meters);
+
+  const comfortable = nearby.filter(
+    ({ meters }) => meters <= COMFORTABLE_WALK_M,
+  );
+  const reachable =
+    comfortable.length > 0 ? comfortable : nearby.slice(0, MAX_FAR_STOPS);
+
+  return {
+    walks: new Map(
+      reachable.map(({ index, meters }) => [
+        index,
+        Math.round((meters * WALK_DETOUR) / WALK_SPEED_MPS),
+      ]),
+    ),
+    location: {
+      id: "my-location",
+      name,
+      lat,
+      lon,
+      nodeId: "",
+      stationId: null,
+    },
+  };
+}
+
 export function findStopsByName({ stops }, query) {
   const needle = normalizeStopName(query.trim());
   if (!needle) return [];

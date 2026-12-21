@@ -9,14 +9,19 @@ import {
   findBoardings,
   findFinish,
   findMetroEntrances,
+  findStart,
   toRouteLineCollection,
 } from "./utils/routeGeometry";
 import {
   BoardingMarker,
   EntranceMarker,
-  FinishMarker,
+  EndpointMarker,
 } from "./subcomponents/RouteMarkers";
-import { TRANSFER_COLOR } from "./constants/routeStyle";
+import {
+  FINISH_COLOR,
+  START_COLOR,
+  TRANSFER_COLOR,
+} from "./constants/routeStyle";
 import { useFitRouteBounds } from "./hooks/useFitRouteBounds";
 
 type RouteLayerProps = {
@@ -31,6 +36,7 @@ export function RouteLayer({ legs, bottomInset }: RouteLayerProps) {
   const lines = useMemo(() => toRouteLineCollection(legs), [legs]);
   const boardings = findBoardings(legs);
   const entrances = findMetroEntrances(legs);
+  const start = findStart(legs);
   const finish = findFinish(legs);
 
   return (
@@ -73,7 +79,8 @@ export function RouteLayer({ legs, bottomInset }: RouteLayerProps) {
           />
         ))}
 
-      {finish && <FinishMarker position={finish} />}
+      {start && <EndpointMarker position={start} color={START_COLOR} />}
+      {finish && <EndpointMarker position={finish} color={FINISH_COLOR} />}
     </>
   );
 }
