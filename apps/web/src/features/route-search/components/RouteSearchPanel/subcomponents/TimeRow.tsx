@@ -29,7 +29,7 @@ export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
 
   return (
     <>
-      <RouteInputRow icon={<ClockGlyph />} tone="gray">
+      <RouteInputRow icon={<ClockGlyph />} tone="gray" isLast>
         <button
           type="button"
           onClick={() => setOpen(!open)}

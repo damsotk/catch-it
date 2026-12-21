@@ -11,7 +11,7 @@ import { toConnectionUrl } from "@/features/route-search/utils/routeUrl";
 import { ResultsToolbar } from "./subcomponents/ResultsToolbar";
 import { SavedRoutes } from "./subcomponents/SavedRoutes";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
-import { ChevronUpGlyph, CloseGlyph } from "@/components/ui/icons";
+import { ChevronDownGlyph, ChevronUpGlyph } from "@/components/ui/icons";
 import { RouteOptionList } from "./subcomponents/RouteOptionList";
 import { RouteOptionSkeletons } from "./subcomponents/RouteOptionSkeletons";
 import { RouteSearchForm } from "./subcomponents/RouteSearchForm";
@@ -103,21 +103,16 @@ export function RouteSearchPanel({
           <CollapsibleRow
             expanded={expanded}
             order={0}
-            className="px-5 pt-4 max-md:hidden"
+            className="max-md:hidden"
           >
-            <div className="flex items-center justify-between pb-2">
-              <span className="text-sm font-semibold text-neutral-100">
-                Find a route
-              </span>
-              <button
-                type="button"
-                onClick={() => setExpanded(false)}
-                aria-label="Close route search"
-                className="flex h-6 w-6 items-center justify-center"
-              >
-                <CloseGlyph />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              aria-label="Close route search"
+              className="flex h-8 w-full cursor-pointer items-center justify-center text-neutral-400 transition-colors hover:text-neutral-100"
+            >
+              <ChevronDownGlyph />
+            </button>
           </CollapsibleRow>
 
           {showSummary ? (

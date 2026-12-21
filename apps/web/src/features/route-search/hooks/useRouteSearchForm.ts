@@ -202,6 +202,7 @@ export function useRouteSearchForm({
     canSubmit,
     // The results no longer answer what the fields ask for.
     isChanged: found !== null && !isSameQuery(query, searched),
+    isAnswered: found !== null && isSameQuery(query, searched),
     run,
     runSaved,
     submit,

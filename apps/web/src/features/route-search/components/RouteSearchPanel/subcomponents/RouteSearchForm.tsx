@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { CollapsibleRow } from "./CollapsibleRow";
 import { ArrowGlyph, PinGlyph } from "@/components/ui/icons";
-import { RouteSubmitRow } from "./RouteInputRow";
+import { SearchButton } from "./SearchButton";
 import { StopInput } from "./StopInput";
 import { SwapButton } from "./SwapButton";
 import { TimeRow } from "./TimeRow";
@@ -24,7 +24,7 @@ export function RouteSearchForm({
     <>
       <div
         ref={cardRef}
-        className="mx-4 shrink-0 md:mx-5 md:mt-1 overflow-hidden rounded-2xl bg-[#1f2423]"
+        className="mx-4 shrink-0 md:mx-5 overflow-hidden rounded-2xl bg-[#1f2423]"
       >
         <div className="relative">
           <CollapsibleRow expanded={expanded} order={1}>
@@ -60,16 +60,23 @@ export function RouteSearchForm({
             onKeyDown={form.submitOnEnter}
           />
         </CollapsibleRow>
-
-        <CollapsibleRow expanded={expanded} order={4}>
-          <RouteSubmitRow
-            onClick={form.submit}
-            disabled={!form.canSubmit || searching}
-          >
-            {searching ? "Searching…" : "Find a route"}
-          </RouteSubmitRow>
-        </CollapsibleRow>
       </div>
+
+      <CollapsibleRow
+        expanded={expanded}
+        order={4}
+        maxHeight={64}
+        className="shrink-0 px-4 md:px-5"
+      >
+        <div className="pt-2.5">
+          <SearchButton
+            searching={searching}
+            disabled={!form.canSubmit || searching}
+            quiet={form.isAnswered}
+            onClick={form.submit}
+          />
+        </div>
+      </CollapsibleRow>
 
       {expanded &&
         (form.isInvalid("origin") || form.isInvalid("destination")) && (
