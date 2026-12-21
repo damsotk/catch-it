@@ -14,14 +14,17 @@ import {
 } from "./constants/stopStyle";
 import type { StopRole } from "./subcomponents/StopPopupActions";
 import { useActiveStops } from "./hooks/useActiveStops";
+import { useMapNudge } from "./hooks/useMapNudge";
 import { useStopIcons } from "./hooks/useStopIcons";
 
 type StopsLayerProps = {
   hidden: boolean;
+  // The end of the route the next click on the map is meant for.
+  picking: StopRole | null;
   onPickStop: (role: StopRole, name: string) => void;
 };
 
-export function StopsLayer({ hidden, onPickStop }: StopsLayerProps) {
+export function StopsLayer({ hidden, picking, onPickStop }: StopsLayerProps) {
   const stopsData = useStops();
   const stops = useMemo(() => toStopMapItems(stopsData), [stopsData]);
   const geojson = useMemo(() => toStopFeatureCollection(stops), [stops]);
@@ -29,6 +32,8 @@ export function StopsLayer({ hidden, onPickStop }: StopsLayerProps) {
   const iconsReady = useStopIcons(stops);
   const { hoveredIndex, selectedIndex, deselect } =
     useActiveStops(STOP_DOT_LAYER_IDS);
+
+  useMapNudge(picking !== null);
 
   const visibility = hidden ? "none" : "visible";
   const stopAt = (index: number | null) =>
@@ -59,6 +64,7 @@ export function StopsLayer({ hidden, onPickStop }: StopsLayerProps) {
       {selectedStop && (
         <StopPopup
           stop={selectedStop}
+          roles={picking ? [picking] : undefined}
           onPick={(role) => pick(role, selectedStop.name)}
         />
       )}

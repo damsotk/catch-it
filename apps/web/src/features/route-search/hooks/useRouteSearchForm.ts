@@ -20,7 +20,7 @@ export type RouteQuery = {
 export type PlaceField = "origin" | "destination";
 
 // Ways to fill a field besides typing; always offered under the stops.
-export type PlaceAction = "location";
+export type PlaceAction = "location" | "map";
 
 const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", when: NOW };
 
@@ -39,6 +39,8 @@ export function useRouteSearchForm({
 
   const [query, setQuery] = useState(EMPTY_QUERY);
   const [rejected, setRejected] = useState(false);
+  // The field waiting for a stop to be picked on the map.
+  const [picking, setPicking] = useState<PlaceField | null>(null);
   const [replaced, setReplaced] = useState<{
     field: PlaceField;
     name: string;
@@ -103,6 +105,7 @@ export function useRouteSearchForm({
   // Picked on the map: once both ends are known there is nothing left to ask.
   const pickPlace = (field: PlaceField, name: string) => {
     const next = { ...query, [field]: name };
+    setPicking(null);
     const ready =
       next.origin.trim() && next.destination.trim() && isComplete(next.when);
     if (ready) run(next);
@@ -121,6 +124,7 @@ export function useRouteSearchForm({
   // field starts empty. Leaving it empty brings the old end back.
   const startEditing = (field: PlaceField) => {
     const name = query[field];
+    setPicking(null);
     if (!found || name === "" || name !== found[field]) return;
     setReplaced({ field, name });
     setPlace(field, "");
@@ -137,7 +141,7 @@ export function useRouteSearchForm({
 
   const actionsFor = (field: PlaceField): PlaceAction[] => {
     const other = field === "origin" ? query.destination : query.origin;
-    return isMyLocation(other) ? [] : ["location"];
+    return isMyLocation(other) ? ["map"] : ["location", "map"];
   };
 
   const runAction = (field: PlaceField, action: PlaceAction) => {
@@ -146,6 +150,9 @@ export function useRouteSearchForm({
         // Asks for permission right away; a refusal is reported by the search.
         locate().catch(() => {});
         choosePlace(field, MY_LOCATION);
+        break;
+      case "map":
+        setPicking(field);
     }
   };
 
@@ -170,6 +177,8 @@ export function useRouteSearchForm({
     submitOnEnter,
     swap,
     pickPlace,
+    picking,
+    cancelPicking: () => setPicking(null),
   };
 }
 

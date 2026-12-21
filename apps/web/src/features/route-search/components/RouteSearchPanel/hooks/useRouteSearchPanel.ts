@@ -10,6 +10,7 @@ type UseRouteSearchPanelOptions = {
   ready: boolean;
   status: RouteSearchStatus;
   query: RouteQuery;
+  picking: boolean;
   onSelectOption: (index: number) => void;
   onSheetRest: (height: number) => void;
 };
@@ -20,6 +21,7 @@ export function useRouteSearchPanel({
   ready,
   status,
   query,
+  picking,
   onSelectOption,
   onSheetRest,
 }: UseRouteSearchPanelOptions) {
@@ -28,6 +30,7 @@ export function useRouteSearchPanel({
   const [editing, setEditing] = useState(true);
   const [seenStatus, setSeenStatus] = useState(status);
   const [seenQuery, setSeenQuery] = useState(query);
+  const [seenPicking, setSeenPicking] = useState(picking);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -45,6 +48,13 @@ export function useRouteSearchPanel({
   if (query !== seenQuery) {
     setSeenQuery(query);
     setExpanded(true);
+  }
+
+  // Comes back from the map the way it looks best at that moment.
+  if (picking !== seenPicking) {
+    setSeenPicking(picking);
+    setEditing(status !== "success");
+    sheet.setSnap(status === "success" ? "half" : "search");
   }
 
   // Every search makes room for its results, whichever control started it.
@@ -76,6 +86,7 @@ export function useRouteSearchPanel({
     edit: () => setEditing(true),
     selectOption,
     sheet,
+    sheetHidden: isPhone && picking,
     containerRef,
     headRef,
     onHeadFocus,

@@ -10,9 +10,10 @@ type StopPopupProps = {
   stop: StopMapItem;
   // Makes the popup clickable, with buttons to route from or to the stop.
   onPick?: (role: StopRole) => void;
+  roles?: StopRole[];
 };
 
-export function StopPopup({ stop, onPick }: StopPopupProps) {
+export function StopPopup({ stop, onPick, roles }: StopPopupProps) {
   const visibleLines = stop.lines.slice(0, MAX_VISIBLE_LINES);
   const hiddenCount = stop.lines.length - visibleLines.length;
 
@@ -60,7 +61,7 @@ export function StopPopup({ stop, onPick }: StopPopupProps) {
           )}
         </div>
 
-        {onPick && <StopPopupActions onPick={onPick} />}
+        {onPick && <StopPopupActions onPick={onPick} roles={roles} />}
       </div>
     </Marker>
   );

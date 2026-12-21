@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { PragueMap } from "@/features/map";
 import {
+  MapPickBanner,
   RouteLayer,
   RouteSearchPanel,
   showInUrl,
@@ -35,20 +36,32 @@ export default function Home() {
   const { selectedOption, selectedIndex, selectOption } =
     useSelectedRouteOption(options);
 
+  // Picking a stop needs the stops back; the route waits in case it is kept.
+  const shownOption = form.picking ? null : selectedOption;
+
   return (
     <main
       className="relative h-dvh w-dvw overflow-hidden"
-      style={{ "--map-bottom-inset": `${sheetHeight}px` } as CSSProperties}
+      style={
+        {
+          "--map-bottom-inset": `${form.picking ? 0 : sheetHeight}px`,
+        } as CSSProperties
+      }
     >
       <PragueMap onLoad={() => setMapLoaded(true)}>
         <StopsLayer
-          hidden={selectedOption !== null}
+          hidden={shownOption !== null}
+          picking={form.picking}
           onPickStop={form.pickPlace}
         />
-        {selectedOption && (
-          <RouteLayer legs={selectedOption.legs} bottomInset={sheetHeight} />
+        {shownOption && (
+          <RouteLayer legs={shownOption.legs} bottomInset={sheetHeight} />
         )}
       </PragueMap>
+
+      {form.picking && (
+        <MapPickBanner field={form.picking} onCancel={form.cancelPicking} />
+      )}
 
       <RouteSearchPanel
         ready={mapLoaded}

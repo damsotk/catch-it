@@ -147,3 +147,18 @@ export function ShareGlyph() {
     </svg>
   );
 }
+
+export function MapGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinejoin="round"
+      className="h-4 w-4"
+    >
+      <path d="m3.5 6.5 5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2v-13ZM9 4.5v13M15 6.5v13" />
+    </svg>
+  );
+}

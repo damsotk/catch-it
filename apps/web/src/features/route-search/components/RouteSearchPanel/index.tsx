@@ -52,6 +52,7 @@ export function RouteSearchPanel({
     edit,
     selectOption,
     sheet,
+    sheetHidden,
     containerRef,
     headRef,
     onHeadFocus,
@@ -59,6 +60,7 @@ export function RouteSearchPanel({
     ready,
     status,
     query: form.query,
+    picking: form.picking !== null,
     onSelectOption,
     onSheetRest,
   });
@@ -73,6 +75,7 @@ export function RouteSearchPanel({
     >
       <div
         onClick={!expanded ? () => setExpanded(true) : undefined}
+        inert={sheetHidden}
         role={!expanded ? "button" : undefined}
         aria-label={!expanded ? "Expand route search" : undefined}
         tabIndex={!expanded ? 0 : undefined}
@@ -80,8 +83,8 @@ export function RouteSearchPanel({
         className={`pointer-events-auto absolute flex flex-col overflow-hidden border border-white/10 bg-[#23262e]/75 shadow-xl shadow-black/50 backdrop-blur-2xl max-md:inset-x-0 max-md:bottom-0 max-md:h-(--sheet-height) max-md:rounded-t-3xl max-md:border-b-0 max-md:bg-[#23262e]/90 md:bottom-[30px] md:left-3 md:w-80 md:rounded-3xl md:transition-[top] md:duration-500 md:ease-out ${
           sheet.dragging
             ? ""
-            : "max-md:transition-[height] max-md:duration-300 max-md:ease-out"
-        } ${
+            : "max-md:transition-[height,translate] max-md:duration-300 max-md:ease-out"
+        } ${sheetHidden ? "max-md:translate-y-full" : ""} ${
           expanded ? "md:top-[30px]" : "cursor-pointer md:top-[calc(100%-66px)]"
         }`}
       >
