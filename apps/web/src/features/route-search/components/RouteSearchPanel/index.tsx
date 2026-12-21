@@ -157,7 +157,11 @@ export function RouteSearchPanel({
               />
             )}
             {status === "success" && found && (
-              <>
+              <div
+                className={`space-y-2 transition-opacity duration-200 ${
+                  form.isChanged ? "opacity-40" : ""
+                }`}
+              >
                 <ResultsToolbar
                   count={options.length}
                   sharePath={toConnectionUrl(found, options[selectedIndex])}
@@ -171,7 +175,7 @@ export function RouteSearchPanel({
                   selectedIndex={selectedIndex}
                   onSelect={onSelectOption}
                 />
-              </>
+              </div>
             )}
           </div>
         </div>

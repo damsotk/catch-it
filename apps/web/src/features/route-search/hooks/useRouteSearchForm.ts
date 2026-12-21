@@ -24,6 +24,13 @@ export type PlaceAction = "location" | "map" | "saved";
 
 const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", when: NOW };
 
+const isSameQuery = (a: RouteQuery, b: RouteQuery) =>
+  a.origin === b.origin &&
+  a.destination === b.destination &&
+  a.when.mode === b.when.mode &&
+  a.when.date === b.when.date &&
+  a.when.time === b.when.time;
+
 type UseRouteSearchFormOptions = {
   // The route on screen, if any; changing one of its ends finds a new one.
   found: Pick<RouteQuery, PlaceField> | null;
@@ -42,6 +49,8 @@ export function useRouteSearchForm({
   const stopIndex = useMemo(() => buildStopNameIndex(stopsData), [stopsData]);
 
   const [query, setQuery] = useState(EMPTY_QUERY);
+  // The query behind the results on screen.
+  const [searched, setSearched] = useState(EMPTY_QUERY);
   const [rejected, setRejected] = useState(false);
   // The field waiting for a stop to be picked on the map.
   const [picking, setPicking] = useState<PlaceField | null>(null);
@@ -72,7 +81,9 @@ export function useRouteSearchForm({
       document.activeElement.blur();
     }
 
-    setQuery({ ...next, origin, destination });
+    const resolved = { ...next, origin, destination };
+    setQuery(resolved);
+    setSearched(resolved);
     setRejected(false);
     onSearch({
       origin,
@@ -189,6 +200,8 @@ export function useRouteSearchForm({
     setWhen: (when: RouteTime) => setQuery({ ...query, when }),
     isInvalid: (field: PlaceField) => rejected && !resolvePlace(query[field]),
     canSubmit,
+    // The results no longer answer what the fields ask for.
+    isChanged: found !== null && !isSameQuery(query, searched),
     run,
     runSaved,
     submit,
