@@ -1,16 +1,29 @@
 import { useEffect, useState } from "react";
 import { secondsSince } from "@/lib/pragueClock";
 
-const TICK_MS = 5000;
+const SECOND_MS = 1000;
 
-// The Prague time on the clock of the searched day, kept up to date.
+// The Prague time on the clock of the searched day, updated every second.
 export function useSecondsSince(date: string) {
-  const [, tick] = useState(0);
+  const [now, setNow] = useState(() => ({ date, sec: secondsSince(date) }));
 
   useEffect(() => {
-    const timer = setInterval(() => tick((count) => count + 1), TICK_MS);
-    return () => clearInterval(timer);
-  }, []);
+    let timer: ReturnType<typeof setTimeout>;
 
-  return secondsSince(date);
+    // Waits for the next full second, so that none is ever skipped.
+    const schedule = () => {
+      timer = setTimeout(
+        () => {
+          setNow({ date, sec: secondsSince(date) });
+          schedule();
+        },
+        SECOND_MS - (Date.now() % SECOND_MS),
+      );
+    };
+
+    schedule();
+    return () => clearTimeout(timer);
+  }, [date]);
+
+  return now.date === date ? now.sec : secondsSince(date);
 }

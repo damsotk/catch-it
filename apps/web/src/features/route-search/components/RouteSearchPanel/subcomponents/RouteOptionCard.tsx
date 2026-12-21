@@ -26,7 +26,12 @@ export function RouteOptionCard({
   onToggle,
 }: RouteOptionCardProps) {
   const steps = toJourneySteps(option.legs);
-  const { title, detail, departed } = describeDeparture(option, date, nowSec);
+  const { title, seconds, detail, departed } = describeDeparture(
+    option,
+    date,
+    nowSec,
+    selected,
+  );
 
   return (
     <div
@@ -47,6 +52,12 @@ export function RouteOptionCard({
         <span className="flex items-baseline justify-between gap-2">
           <span className="text-lg leading-6 font-semibold tabular-nums text-neutral-100">
             {title}
+            {seconds && (
+              <span className="text-sm font-normal text-neutral-400">
+                {" "}
+                {seconds}
+              </span>
+            )}
           </span>
           <span
             className={`shrink-0 text-sm ${
