@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { ArrowGlyph, MapGlyph } from "@/components/ui/icons";
+import { ArrowGlyph, MapGlyph, StarGlyph } from "@/components/ui/icons";
 import { MY_LOCATION } from "@/features/route-search/utils/myLocation";
 import type { PlaceAction } from "@/features/route-search/hooks/useRouteSearchForm";
 
 const ACTIONS: Record<PlaceAction, { icon: ReactNode; label: string }> = {
   location: { icon: <ArrowGlyph />, label: MY_LOCATION },
   map: { icon: <MapGlyph />, label: "Find on map" },
+  saved: { icon: <StarGlyph filled />, label: "Saved routes" },
 };
 
 export function PlaceActionContent({ action }: { action: PlaceAction }) {

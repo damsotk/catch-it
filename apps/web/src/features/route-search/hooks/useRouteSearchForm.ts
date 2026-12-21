@@ -20,19 +20,23 @@ export type RouteQuery = {
 export type PlaceField = "origin" | "destination";
 
 // Ways to fill a field besides typing; always offered under the stops.
-export type PlaceAction = "location" | "map";
+export type PlaceAction = "location" | "map" | "saved";
 
 const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", when: NOW };
 
 type UseRouteSearchFormOptions = {
   // The route on screen, if any; changing one of its ends finds a new one.
   found: Pick<RouteQuery, PlaceField> | null;
+  hasSavedRoutes: boolean;
   onSearch: (request: RouteSearchRequest) => void;
+  onReset: () => void;
 };
 
 export function useRouteSearchForm({
   found,
+  hasSavedRoutes,
   onSearch,
+  onReset,
 }: UseRouteSearchFormOptions) {
   const stopsData = useStops();
   const stopIndex = useMemo(() => buildStopNameIndex(stopsData), [stopsData]);
@@ -141,7 +145,18 @@ export function useRouteSearchForm({
 
   const actionsFor = (field: PlaceField): PlaceAction[] => {
     const other = field === "origin" ? query.destination : query.origin;
-    return isMyLocation(other) ? ["map"] : ["location", "map"];
+    return [
+      ...(isMyLocation(other) ? [] : (["location"] as const)),
+      "map",
+      ...(hasSavedRoutes ? (["saved"] as const) : []),
+    ];
+  };
+
+  // Back to the opening screen, where the saved routes are listed.
+  const startOver = () => {
+    setQuery(EMPTY_QUERY);
+    setRejected(false);
+    onReset();
   };
 
   const runAction = (field: PlaceField, action: PlaceAction) => {
@@ -153,6 +168,9 @@ export function useRouteSearchForm({
         break;
       case "map":
         setPicking(field);
+        break;
+      case "saved":
+        startOver();
     }
   };
 

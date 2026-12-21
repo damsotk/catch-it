@@ -16,9 +16,9 @@ export function SavedRoutes({
   if (routes.length === 0) return null;
 
   return (
-    <section aria-label="Your routes">
+    <section aria-label="Saved routes">
       <h2 className="px-1 pb-1.5 text-xs font-semibold text-neutral-400">
-        Your routes
+        Saved routes
       </h2>
       <ul className="overflow-hidden rounded-2xl bg-[#1f2423]">
         {routes.map((route) => (

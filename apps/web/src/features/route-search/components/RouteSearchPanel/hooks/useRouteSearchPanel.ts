@@ -65,6 +65,7 @@ export function useRouteSearchPanel({
       setExpanded(true);
       sheet.setSnap("half");
     }
+    if (status === "idle") sheet.setSnap("half");
   }
 
   const selectOption = (index: number) => {
