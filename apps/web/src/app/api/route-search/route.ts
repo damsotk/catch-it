@@ -136,8 +136,8 @@ function findPlace(
   if (place.walks.size === 0) {
     throw new PlaceError(
       place.location
-        ? "There are no stops within walking distance of your location."
-        : `There is no stop called "${name}".`,
+        ? "There are no stops within walking distance of your location. Choose a stop instead."
+        : `There is no stop called "${name}". Choose one from the suggestions.`,
     );
   }
 
@@ -156,14 +156,14 @@ export async function POST(request: Request) {
   const destination = body.destination?.trim() ?? "";
 
   if (!origin || !destination) {
-    return error("Both origin and destination are required.", 400);
+    return error("Choose both where to start and where to go.", 400);
   }
 
   if (body.time && !/^\d{1,2}:\d{2}$/.test(body.time)) {
-    return error(`Invalid time "${body.time}", expected HH:MM.`, 400);
+    return error("This time could not be read. Choose it again.", 400);
   }
   if (body.date && !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
-    return error(`Invalid date "${body.date}", expected YYYY-MM-DD.`, 400);
+    return error("This date could not be read. Choose it again.", 400);
   }
   const { date, startTimeSec } = resolveDeparture(
     body.time,
@@ -173,12 +173,16 @@ export async function POST(request: Request) {
   const timetable = await getTimetable();
 
   if (body.date && !timetable.runsByDate.has(toDateNum(date))) {
-    return error("There is no timetable for this date yet.", 404);
+    return error(
+      "The timetable does not cover this date. Choose an earlier or a later one.",
+      404,
+    );
   }
 
   if (toDateNum(date) > timetable.feedEndDate) {
+    console.error(`Timetable data expired on ${timetable.feedEndDate}.`);
     return error(
-      `Timetable data expired on ${timetable.feedEndDate} and has not been updated yet.`,
+      "The timetable is out of date and is being updated. Try again later.",
       503,
     );
   }
@@ -195,7 +199,10 @@ export async function POST(request: Request) {
 
   const walkSec = walkBetween(from, to);
   if (walkSec === 0) {
-    return error("The start and the destination are the same place.", 400);
+    return error(
+      "You are already there: the start and the destination are the same. Change one of them.",
+      400,
+    );
   }
 
   const search = body.arriveBy && body.time ? searchArrivals : searchDepartures;
@@ -210,12 +217,12 @@ export async function POST(request: Request) {
 
   if (options.length === 0 && walkSec !== null) {
     const minutes = Math.max(1, Math.round(walkSec / 60));
-    return error(`It is quicker to walk: about ${minutes} min.`, 404);
+    return error(`It is quicker to walk there: about ${minutes} min.`, 404);
   }
 
   if (options.length === 0) {
     return error(
-      `No connection found from "${origin}" to "${destination}" at this time.`,
+      `Nothing goes from ${origin} to ${destination} around this time. Try another time or a stop nearby.`,
       404,
     );
   }
