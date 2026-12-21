@@ -5,8 +5,8 @@ import { PHONE_QUERY } from "@/lib/useMediaQuery";
 const ZOOM_OUT_BY = 0.7;
 const ZOOM_OUT_MS = 450;
 const ZOOM_IN_MS = 650;
-// Below this the stops are too small to aim at.
-const MIN_PICK_ZOOM = 13;
+// Below this most of the stops are not on the map yet.
+const MIN_PICK_ZOOM = 14.5;
 
 // Gets the map ready for picking a stop. On desktop it also moves out and back
 // in to show that it is waiting for a click; on phones the panel leaving the

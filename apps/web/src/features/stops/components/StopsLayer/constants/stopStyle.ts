@@ -44,7 +44,31 @@ const ofKind = (kind: string): ExpressionSpecification => [
 ];
 
 export const STOP_GROUPS: StopGroup[] = [
-  { id: "stops", filter: ofKind("stop"), minzoom: 0, maxzoom: 24 },
+  // From afar only the backbone of the network is shown; the rest joins in as
+  // there is room for it.
+  {
+    id: "buses",
+    filter: ["all", ofKind("stop"), ["<=", ["get", "rank"], MODE_RANK.bus]],
+    minzoom: 14,
+    maxzoom: 24,
+  },
+  {
+    id: "trams",
+    filter: [
+      "all",
+      ofKind("stop"),
+      [">", ["get", "rank"], MODE_RANK.bus],
+      ["<", ["get", "rank"], MAJOR_RANK],
+    ],
+    minzoom: 12.5,
+    maxzoom: 24,
+  },
+  {
+    id: "trains",
+    filter: ["all", ofKind("stop"), [">=", ["get", "rank"], MAJOR_RANK]],
+    minzoom: 0,
+    maxzoom: 24,
+  },
   {
     id: "stations",
     filter: ofKind("station"),
