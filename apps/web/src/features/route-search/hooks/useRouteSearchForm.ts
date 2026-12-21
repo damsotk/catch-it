@@ -8,6 +8,7 @@ import {
   toRequestTime,
   type RouteTime,
 } from "../utils/routeTime";
+import type { SavedRoute } from "../utils/savedRoutes";
 
 export type RouteQuery = {
   origin: string;
@@ -107,6 +108,9 @@ export function useRouteSearchForm({
     onReset();
   };
 
+  const runSaved = ({ origin, destination }: SavedRoute) =>
+    run({ origin, destination, when: NOW });
+
   return {
     stopIndex,
     query,
@@ -117,6 +121,7 @@ export function useRouteSearchForm({
     originInvalid: rejected && !resolvePlace(query.origin),
     destinationInvalid: rejected && !resolvePlace(query.destination),
     canSubmit,
+    runSaved,
     submit,
     submitOnEnter,
     swap,

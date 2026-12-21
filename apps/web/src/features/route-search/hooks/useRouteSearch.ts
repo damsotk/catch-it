@@ -21,7 +21,7 @@ async function withLocation(
   };
 }
 
-export function useRouteSearch() {
+export function useRouteSearch(onFound: (request: RouteSearchRequest) => void) {
   const [status, setStatus] = useState<RouteSearchStatus>("idle");
   const [result, setResult] = useState<RouteSearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -30,32 +30,38 @@ export function useRouteSearch() {
 
   useEffect(() => () => inFlight.current?.abort(), []);
 
-  const search = useCallback(async (request: RouteSearchRequest) => {
-    inFlight.current?.abort();
+  const search = useCallback(
+    async (request: RouteSearchRequest) => {
+      inFlight.current?.abort();
 
-    const controller = new AbortController();
-    inFlight.current = controller;
+      const controller = new AbortController();
+      inFlight.current = controller;
 
-    setStatus("loading");
-    setError(null);
+      setStatus("loading");
+      setError(null);
 
-    try {
-      const located = await withLocation(request);
-      if (controller.signal.aborted) return;
+      try {
+        const located = await withLocation(request);
+        if (controller.signal.aborted) return;
 
-      const next = await searchRoutes(located, { signal: controller.signal });
-      if (controller.signal.aborted) return;
+        const next = await searchRoutes(located, { signal: controller.signal });
+        if (controller.signal.aborted) return;
 
-      setResult(next);
-      setStatus("success");
-    } catch (cause) {
-      if (controller.signal.aborted) return;
+        setResult(next);
+        setStatus("success");
+        onFound(request);
+      } catch (cause) {
+        if (controller.signal.aborted) return;
 
-      setResult(null);
-      setError(cause instanceof Error ? cause.message : "Route search failed.");
-      setStatus("error");
-    }
-  }, []);
+        setResult(null);
+        setError(
+          cause instanceof Error ? cause.message : "Route search failed.",
+        );
+        setStatus("error");
+      }
+    },
+    [onFound],
+  );
 
   const reset = useCallback(() => {
     inFlight.current?.abort();

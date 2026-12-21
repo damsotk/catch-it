@@ -1,10 +1,14 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
-import type { RouteOption } from "@catch-it/core";
+import type { RouteOption, RouteSearchResult } from "@catch-it/core";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
 import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
 import { describeTime } from "@/features/route-search/utils/routeTime";
+import type { SavedRoutesState } from "@/features/route-search/hooks/useSavedRoutes";
+import { isSameRoute } from "@/features/route-search/utils/savedRoutes";
+import { ResultsToolbar } from "./subcomponents/ResultsToolbar";
+import { SavedRoutes } from "./subcomponents/SavedRoutes";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
 import { ChevronUpGlyph, CloseGlyph } from "@/components/ui/icons";
 import { RouteOptionCard } from "./subcomponents/RouteOptionCard";
@@ -18,8 +22,10 @@ import { useScrollReveal } from "./hooks/useScrollReveal";
 type RouteSearchPanelProps = {
   ready?: boolean;
   form: RouteSearchFormState;
+  savedRoutes: SavedRoutesState;
   status: RouteSearchStatus;
   error: string | null;
+  found: RouteSearchResult | null;
   options: RouteOption[];
   selectedIndex: number;
   onSelectOption: (index: number) => void;
@@ -29,8 +35,10 @@ type RouteSearchPanelProps = {
 export function RouteSearchPanel({
   ready = true,
   form,
+  savedRoutes,
   status,
   error,
+  found,
   options,
   selectedIndex,
   onSelectOption,
@@ -138,22 +146,39 @@ export function RouteSearchPanel({
 
         <div
           ref={listRef}
-          className={`min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 pb-5 transition-opacity duration-300 [scrollbar-width:none] max-md:px-4 max-md:pt-px md:mt-3 [&::-webkit-scrollbar]:hidden ${
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain transition-opacity duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             expanded ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
-          {status === "loading" ? (
-            <RouteOptionSkeletons />
-          ) : (
-            options.map((option, index) => (
-              <RouteOptionCard
-                key={`${option.departTimeSec}-${index}`}
-                option={option}
-                selected={index === selectedIndex}
-                onSelect={() => selectOption(index)}
+          <div className="space-y-2 px-4 pt-px pb-4 empty:p-0 empty:pt-2 md:px-5 md:pt-3 md:pb-5 md:empty:pt-5">
+            {status === "loading" && <RouteOptionSkeletons />}
+            {(status === "idle" || status === "error") && (
+              <SavedRoutes
+                routes={savedRoutes.routes}
+                onPick={form.runSaved}
+                onToggleFavorite={savedRoutes.toggleFavorite}
               />
-            ))
-          )}
+            )}
+            {status === "success" && found && (
+              <>
+                <ResultsToolbar
+                  count={options.length}
+                  favorite={savedRoutes.routes.some(
+                    (route) => route.favorite && isSameRoute(route, found),
+                  )}
+                  onToggleFavorite={() => savedRoutes.toggleFavorite(found)}
+                />
+                {options.map((option, index) => (
+                  <RouteOptionCard
+                    key={`${option.departTimeSec}-${index}`}
+                    option={option}
+                    selected={index === selectedIndex}
+                    onSelect={() => selectOption(index)}
+                  />
+                ))}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

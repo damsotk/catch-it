@@ -1,5 +1,4 @@
-import { useEffect, useState, type PointerEvent, type RefObject } from "react";
-import { useElementHeight } from "./useElementHeight";
+import { useEffect, useState, type PointerEvent } from "react";
 
 export type SheetSnap = "search" | "half" | "full";
 
@@ -11,22 +10,19 @@ const FLICK_MS = 180;
 
 type UseBottomSheetOptions = {
   enabled: boolean;
-  containerRef: RefObject<HTMLElement | null>;
+  containerHeight: number;
   // Always visible part; its height is the lowest position of the sheet.
-  headRef: RefObject<HTMLElement | null>;
+  headHeight: number;
   // Reports how much of the map the resting sheet covers (0 when disabled).
   onRest: (height: number) => void;
 };
 
 export function useBottomSheet({
   enabled,
-  containerRef,
-  headRef,
+  containerHeight,
+  headHeight,
   onRest,
 }: UseBottomSheetOptions) {
-  const containerHeight = useElementHeight(containerRef);
-  const headHeight = useElementHeight(headRef);
-
   const [snap, setSnap] = useState<SheetSnap>("search");
   const [dragHeight, setDragHeight] = useState<number | null>(null);
 

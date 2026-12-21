@@ -3,6 +3,7 @@ import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSe
 import type { RouteQuery } from "@/features/route-search/hooks/useRouteSearchForm";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useBottomSheet } from "./useBottomSheet";
+import { useElementHeight } from "./useElementHeight";
 import { usePanelReveal } from "./usePanelReveal";
 
 type UseRouteSearchPanelOptions = {
@@ -30,10 +31,13 @@ export function useRouteSearchPanel({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
+  const containerHeight = useElementHeight(containerRef);
+  const headHeight = useElementHeight(headRef);
+
   const sheet = useBottomSheet({
     enabled: isPhone,
-    containerRef,
-    headRef,
+    containerHeight,
+    headHeight,
     onRest: onSheetRest,
   });
 

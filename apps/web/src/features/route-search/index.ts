@@ -2,4 +2,5 @@ export { RouteLayer } from "./components/RouteLayer";
 export { RouteSearchPanel } from "./components/RouteSearchPanel";
 export { useRouteSearch } from "./hooks/useRouteSearch";
 export { useRouteSearchForm } from "./hooks/useRouteSearchForm";
+export { useSavedRoutes } from "./hooks/useSavedRoutes";
 export { useSelectedRouteOption } from "./hooks/useSelectedRouteOption";

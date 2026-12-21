@@ -1,0 +1,22 @@
+import { StarGlyph } from "@/components/ui/icons";
+
+type FavoriteButtonProps = {
+  favorite: boolean;
+  onToggle: () => void;
+};
+
+export function FavoriteButton({ favorite, onToggle }: FavoriteButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={favorite}
+      aria-label={favorite ? "Remove from favorites" : "Add to favorites"}
+      className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center transition-colors ${
+        favorite ? "text-[#ffd60a]" : "text-neutral-400 hover:text-neutral-100"
+      }`}
+    >
+      <StarGlyph filled={favorite} />
+    </button>
+  );
+}
