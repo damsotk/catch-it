@@ -6,7 +6,6 @@ const DESKTOP_PADDING = { top: 64, right: 64, bottom: 64, left: 352 };
 const PHONE_PADDING = { top: 40, right: 40, bottom: 40, left: 40 };
 const FIT_DURATION_MS = 800;
 
-// `bottomInset` is the part of the map covered by the phone bottom sheet.
 export function useFitRouteBounds(legs: RouteLeg[], bottomInset: number) {
   const { current: map } = useMap();
 

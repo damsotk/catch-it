@@ -3,7 +3,6 @@ import { PHONE_QUERY } from "@/lib/useMediaQuery";
 
 const NOTICE_MS = 2000;
 
-// Opens the system share sheet on phones and copies the link elsewhere.
 export function useShareLink() {
   const [copied, setCopied] = useState(false);
 
@@ -27,7 +26,6 @@ export function useShareLink() {
         setCopied(true);
       }
     } catch (cause) {
-      // Closing the share sheet is not a failure.
       if (cause instanceof DOMException && cause.name === "AbortError") return;
       window.prompt("Copy this link:", url);
     }

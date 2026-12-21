@@ -44,8 +44,6 @@ const ofKind = (kind: string): ExpressionSpecification => [
 ];
 
 export const STOP_GROUPS: StopGroup[] = [
-  // From afar only the backbone of the network is shown; the rest joins in as
-  // there is room for it.
   {
     id: "buses",
     filter: ["all", ofKind("stop"), ["<=", ["get", "rank"], MODE_RANK.bus]],

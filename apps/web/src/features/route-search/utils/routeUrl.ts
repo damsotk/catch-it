@@ -38,8 +38,6 @@ export function parseRouteUrl(search: string): RouteQuery | null {
   return { origin, destination, when: isTimed ? { mode, date, time } : NOW };
 }
 
-// Points at one exact connection. It runs between stops even if the search
-// started at the user's location, which means nothing to someone else.
 export function toConnectionUrl(found: RouteSearchResult, option: RouteOption) {
   const rides = option.legs.filter((leg) => !leg.transfer);
   const first = rides[0];

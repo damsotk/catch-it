@@ -34,7 +34,6 @@ export default function Home() {
   const { selectedOption, selectedIndex, selectOption } =
     useSelectedRouteOption(options);
 
-  // Picking a stop needs the stops back; the route waits in case it is kept.
   const shownOption = form.picking ? null : selectedOption;
 
   return (

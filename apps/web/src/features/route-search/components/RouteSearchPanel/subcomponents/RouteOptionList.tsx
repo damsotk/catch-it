@@ -11,7 +11,6 @@ type RouteOptionListProps = {
   onSelect: (index: number) => void;
 };
 
-// Searches by arrival list the latest connection first.
 const isLatestFirst = (options: RouteOption[]) =>
   options.length > 1 && options[0].departTimeSec > options[1].departTimeSec;
 

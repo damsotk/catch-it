@@ -34,8 +34,6 @@ async function assertUsable(filePath) {
   return endDate;
 }
 
-// The file keeps the server's Last-Modified as its mtime, so the next run can
-// ask for the feed only if it has changed since.
 async function download() {
   const headers = existsSync(feedPath)
     ? { "If-Modified-Since": (await stat(feedPath)).mtime.toUTCString() }
@@ -103,8 +101,6 @@ try {
     `GTFS: ${updated ? "downloaded a new feed" : "already up to date"}, valid until ${endDate}`,
   );
 } catch (cause) {
-  // An older feed that still covers today is good enough to keep working.
-  // Without one the build must fail, which keeps the previous deployment live.
   const endDate = await assertUsable(feedPath).catch(() => null);
   if (endDate === null) {
     console.error(`GTFS: update failed, no usable feed (${cause.message})`);

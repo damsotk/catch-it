@@ -8,7 +8,6 @@ const MAX_VISIBLE_LINES = 14;
 
 type StopPopupProps = {
   stop: StopMapItem;
-  // Makes the popup clickable, with buttons to route from or to the stop.
   onPick?: (role: StopRole) => void;
   roles?: StopRole[];
 };

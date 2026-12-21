@@ -5,8 +5,6 @@ import { openZipEntry } from "./zip.mjs";
 
 export const FEED_FILE = "PID_GTFS.zip";
 
-// Bump the version whenever the shape of the prepared data changes, so files
-// built by older code are never read.
 export const TIMETABLE_FILE = "timetable-v1.bin";
 export const STOPS_FILE = "stops-v1.json";
 

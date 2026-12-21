@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RouteOption } from "@catch-it/core";
 
-// The connection opened into its step-by-step plan, one at a time.
 export function useExpandedOption(options: RouteOption[]) {
   const [expanded, setExpanded] = useState<RouteOption | null>(null);
   const expandedRef = useRef<HTMLDivElement>(null);

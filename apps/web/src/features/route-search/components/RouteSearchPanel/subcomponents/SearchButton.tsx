@@ -1,7 +1,6 @@
 type SearchButtonProps = {
   searching: boolean;
   disabled: boolean;
-  // Steps back while the results already answer what the fields ask for.
   quiet: boolean;
   onClick: () => void;
 };

@@ -3,7 +3,6 @@ import { addDaysTo, formatDay, pragueClock } from "@/lib/pragueClock";
 
 export type RouteTimeMode = "now" | "depart" | "arrive";
 
-// `date` (YYYY-MM-DD) and `time` (HH:MM) only matter outside the "now" mode.
 export type RouteTime = {
   mode: RouteTimeMode;
   date: string;
@@ -12,7 +11,6 @@ export type RouteTime = {
 
 export const NOW: RouteTime = { mode: "now", date: "", time: "" };
 
-// The feed covers 14 days from the morning it was generated.
 const DAYS_AHEAD = 12;
 
 export function withMode(when: RouteTime, mode: RouteTimeMode): RouteTime {

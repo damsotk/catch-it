@@ -5,7 +5,6 @@ type CollapsedSummaryProps = {
   visible: boolean;
 };
 
-// What is left of the desktop panel once it is folded away.
 export function CollapsedSummary({ route, visible }: CollapsedSummaryProps) {
   return (
     <div

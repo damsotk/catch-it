@@ -19,7 +19,6 @@ export type RouteQuery = {
 
 export type PlaceField = "origin" | "destination";
 
-// Ways to fill a field besides typing; always offered under the stops.
 export type PlaceAction = "location" | "map" | "saved";
 
 const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", when: NOW };
@@ -32,7 +31,6 @@ const isSameQuery = (a: RouteQuery, b: RouteQuery) =>
   a.when.time === b.when.time;
 
 type UseRouteSearchFormOptions = {
-  // The route on screen, if any; changing one of its ends finds a new one.
   found: Pick<RouteQuery, PlaceField> | null;
   hasSavedRoutes: boolean;
   onSearch: (request: RouteSearchRequest) => void;
@@ -49,18 +47,14 @@ export function useRouteSearchForm({
   const stopIndex = useMemo(() => buildStopNameIndex(stopsData), [stopsData]);
 
   const [query, setQuery] = useState(EMPTY_QUERY);
-  // The query behind the results on screen.
   const [searched, setSearched] = useState(EMPTY_QUERY);
   const [rejected, setRejected] = useState(false);
-  // The field waiting for a stop to be picked on the map.
   const [picking, setPicking] = useState<PlaceField | null>(null);
   const [replaced, setReplaced] = useState<{
     field: PlaceField;
     name: string;
   } | null>(null);
 
-  // Until the stop list has loaded there is nothing to check against; the
-  // server only accepts exact names anyway.
   const resolvePlace = (value: string) => {
     if (isMyLocation(value)) return MY_LOCATION;
     return stopIndex.length > 0 ? findStopName(stopIndex, value) : value.trim();
@@ -76,7 +70,6 @@ export function useRouteSearchForm({
       return;
     }
 
-    // Puts the on-screen keyboard away.
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }
@@ -117,7 +110,6 @@ export function useRouteSearchForm({
     else setQuery(next);
   };
 
-  // Picked on the map: once both ends are known there is nothing left to ask.
   const pickPlace = (field: PlaceField, name: string) => {
     const next = { ...query, [field]: name };
     setPicking(null);
@@ -135,8 +127,6 @@ export function useRouteSearchForm({
     else setPlace(field, name);
   };
 
-  // Touching an end of the route on screen means it has to change, so the
-  // field starts empty. Leaving it empty brings the old end back.
   const startEditing = (field: PlaceField) => {
     const name = query[field];
     setPicking(null);
@@ -163,7 +153,6 @@ export function useRouteSearchForm({
     ];
   };
 
-  // Back to the opening screen, where the saved routes are listed.
   const startOver = () => {
     setQuery(EMPTY_QUERY);
     setRejected(false);
@@ -173,7 +162,6 @@ export function useRouteSearchForm({
   const runAction = (field: PlaceField, action: PlaceAction) => {
     switch (action) {
       case "location":
-        // Asks for permission right away; a refusal is reported by the search.
         locate().catch(() => {});
         choosePlace(field, MY_LOCATION);
         break;
@@ -200,7 +188,6 @@ export function useRouteSearchForm({
     setWhen: (when: RouteTime) => setQuery({ ...query, when }),
     isInvalid: (field: PlaceField) => rejected && !resolvePlace(query[field]),
     canSubmit,
-    // The results no longer answer what the fields ask for.
     isChanged: found !== null && !isSameQuery(query, searched),
     isAnswered: found !== null && isSameQuery(query, searched),
     run,

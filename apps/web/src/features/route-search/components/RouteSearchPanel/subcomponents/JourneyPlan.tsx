@@ -34,7 +34,6 @@ function JourneyStepRows({ step }: { step: JourneyStep }) {
   );
 }
 
-// The trip step by step: what to take, where to get off and how far to walk.
 export function JourneyPlan({ steps }: { steps: JourneyStep[] }) {
   return (
     <ol className="animate-fade-in border-t border-white/10 px-4 pt-3 pb-3">

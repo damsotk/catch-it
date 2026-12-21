@@ -5,15 +5,12 @@ export type SheetSnap = "search" | "half" | "full";
 const SNAPS: SheetSnap[] = ["search", "half", "full"];
 const TOP_GAP_PX = 12;
 const DRAG_THRESHOLD_PX = 6;
-// How far a flick carries the sheet, in milliseconds of its speed.
 const FLICK_MS = 180;
 
 type UseBottomSheetOptions = {
   enabled: boolean;
   containerHeight: number;
-  // Always visible part; its height is the lowest position of the sheet.
   headHeight: number;
-  // Reports how much of the map the resting sheet covers (0 when disabled).
   onRest: (height: number) => void;
 };
 
@@ -31,7 +28,6 @@ export function useBottomSheet({
   const half = Math.max(search, Math.round(containerHeight / 2));
   const heights: Record<SheetSnap, number> = { search, half, full };
 
-  // A full sheet hides the map, so the map keeps the half-open layout.
   const coveredHeight = snap === "full" ? half : heights[snap];
 
   useEffect(() => {
@@ -66,8 +62,6 @@ export function useBottomSheet({
       if (!moving) {
         if (Math.abs(moved) < DRAG_THRESHOLD_PX) return;
         moving = true;
-        // Captured events no longer reach the button or input under the
-        // finger, so a drag never ends as a tap.
         head.setPointerCapture(pointerId);
       }
 
@@ -93,7 +87,6 @@ export function useBottomSheet({
       setDragHeight(null);
     };
 
-    // On the window, because a fast mouse leaves the sheet between two events.
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onEnd);
     window.addEventListener("pointercancel", onEnd);

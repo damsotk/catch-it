@@ -45,7 +45,6 @@ export function useStopCombobox({
   const suggestions: PlaceSuggestion[] = [...stops, ...actions];
 
   const [open, setOpen] = useState(false);
-  // Enter takes the best matching stop, but never an action by accident.
   const [highlighted, setHighlighted] = useState<number | null>(null);
   const activeIndex = Math.min(
     highlighted ?? (stops.length > 0 ? 0 : NOTHING),
@@ -65,7 +64,6 @@ export function useStopCombobox({
 
   const pick = (suggestion: PlaceSuggestion) => {
     setOpen(false);
-    // Leaving the field lets the next tap on it open the list again.
     if (document.activeElement instanceof HTMLElement) {
       document.activeElement.blur();
     }

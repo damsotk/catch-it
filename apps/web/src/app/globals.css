@@ -40,7 +40,6 @@
   }
 }
 
-/* Keeps the map attribution visible above the phone bottom sheet. */
 .maplibregl-map .maplibregl-ctrl-bottom-right {
   bottom: var(--map-bottom-inset, 0px);
 }

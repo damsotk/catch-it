@@ -4,7 +4,6 @@ import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  // Czech names need the extended set.
   subsets: ["latin", "latin-ext"],
 });
 
@@ -16,7 +15,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={geistSans.variable}>
-      {/* Browser extensions add their own attributes to <body> before React loads. */}
       <body suppressHydrationWarning>{children}</body>
     </html>
   );

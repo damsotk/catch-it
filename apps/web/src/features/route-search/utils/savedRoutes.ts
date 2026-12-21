@@ -11,7 +11,6 @@ const MAX_RECENT = 5;
 export const isSameRoute = (a: Ends, b: Ends) =>
   a.origin === b.origin && a.destination === b.destination;
 
-// Favorites come first, and only the recent ones are ever pushed out.
 function arrange(routes: SavedRoute[]) {
   return [
     ...routes.filter((route) => route.favorite),

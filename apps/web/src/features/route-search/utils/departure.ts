@@ -3,19 +3,15 @@ import { formatClock } from "@/lib/format";
 import { addDaysTo, formatDay } from "@/lib/pragueClock";
 
 const DAY_SEC = 24 * 3600;
-// Further ahead the time on the clock says more than a countdown.
 const COUNTDOWN_SEC = 3600;
 
 type Departure = {
   title: string;
-  // Counts down next to the title, where asked for.
   seconds?: string;
   detail: string;
   departed: boolean;
 };
 
-// What to show first: how soon to leave, or the time when that is far away.
-// Rounded down, so nobody is told to have a minute they do not have.
 export function describeDeparture(
   { departTimeSec, arriveTimeSec, legs }: RouteOption,
   date: string,
@@ -42,8 +38,6 @@ export function describeDeparture(
   let when = `in ${minutes} min`;
   if (minutes === 0) when = countsSeconds ? `in ${seconds}` : "now";
 
-  // With a walk first, the time is when to leave, not when the line does.
-  // Next to the seconds there is no room to say so.
   const title =
     legs[0].transfer && !secondsApart
       ? `Leave ${when}`

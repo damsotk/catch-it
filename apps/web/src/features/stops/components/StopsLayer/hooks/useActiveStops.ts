@@ -2,10 +2,8 @@ import { useEffect, useState } from "react";
 import type { MapMouseEvent } from "maplibre-gl";
 import { useMap } from "react-map-gl/maplibre";
 
-// The dots are far smaller than a fingertip.
 const TOUCH_REACH_PX = 18;
 
-// The stop under the cursor and the one opened by a click or a tap.
 export function useActiveStops(layerIds: string[]) {
   const { current: mapRef } = useMap();
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -17,7 +15,6 @@ export function useActiveStops(layerIds: string[]) {
 
     const canvas = map.getCanvas();
 
-    // The map also reports events from the popups lying on top of it.
     const isOverMap = (event: MapMouseEvent) =>
       event.originalEvent.target === canvas;
 

@@ -1,6 +1,5 @@
 import { normalizeStopName } from "@/features/stops";
 
-// Stands for the device position wherever a stop name is expected.
 export const MY_LOCATION = "My location";
 
 const NORMALIZED = normalizeStopName(MY_LOCATION);

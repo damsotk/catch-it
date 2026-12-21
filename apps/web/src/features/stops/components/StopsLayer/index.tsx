@@ -19,7 +19,6 @@ import { useStopIcons } from "./hooks/useStopIcons";
 
 type StopsLayerProps = {
   hidden: boolean;
-  // The end of the route the next click on the map is meant for.
   picking: StopRole | null;
   onPickStop: (role: StopRole, name: string) => void;
 };

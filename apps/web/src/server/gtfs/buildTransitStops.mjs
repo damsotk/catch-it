@@ -21,12 +21,8 @@ const MODE_PRIORITY = [
   "other",
 ];
 
-// Fare zones P, 0 and B cover Prague itself. Zone B also reaches a few
-// villages past the border, but those are named "Town,Stop" like every other
-// regional stop, while Prague stops never contain a comma.
 const PRAGUE_ZONES = new Set(["P", "0", "B"]);
 
-// Cities with 20k+ inhabitants that the PID feed reaches.
 const BIG_CITIES = [
   "Plzeň",
   "Liberec",
@@ -57,8 +53,6 @@ function isInCity(row) {
   );
 }
 
-// A stop gets a departure arrow only when its lines leave in roughly the same
-// direction: the mean of their unit vectors must keep at least this length.
 const MIN_DIRECTION_AGREEMENT = 0.7;
 
 const modeRank = (mode) => MODE_PRIORITY.indexOf(mode);
@@ -67,7 +61,6 @@ const compareLines = (a, b) =>
   modeRank(a.mode) - modeRank(b.mode) ||
   a.name.localeCompare(b.name, "cs", { numeric: true });
 
-// Runs at build time; the result is served as is by /api/stops.
 export async function buildTransitStops(feedPath) {
   const routes = new Map();
 

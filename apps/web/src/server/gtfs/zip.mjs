@@ -30,7 +30,7 @@ async function findEntry(file, name) {
     tail.readUInt32LE(end + 12),
   );
 
-  for (let at = 0; at < directory.length; ) {
+  for (let at = 0; at < directory.length;) {
     const nameEnd = at + ENTRY_SIZE + directory.readUInt16LE(at + 28);
 
     if (directory.toString("utf8", at + ENTRY_SIZE, nameEnd) === name) {
@@ -42,18 +42,22 @@ async function findEntry(file, name) {
     }
 
     at =
-      nameEnd + directory.readUInt16LE(at + 30) + directory.readUInt16LE(at + 32);
+      nameEnd +
+      directory.readUInt16LE(at + 30) +
+      directory.readUInt16LE(at + 32);
   }
 
   throw new Error(`"${name}" is missing from the ZIP archive.`);
 }
 
-// Streams one deflated file out of a ZIP without unpacking the archive to disk.
 export async function openZipEntry(zipPath, name) {
   const file = await open(zipPath);
 
   try {
-    const { method, compressedSize, headerOffset } = await findEntry(file, name);
+    const { method, compressedSize, headerOffset } = await findEntry(
+      file,
+      name,
+    );
     if (method !== METHOD_DEFLATE) {
       throw new Error(`"${name}" uses unsupported ZIP method ${method}.`);
     }
@@ -65,8 +69,6 @@ export async function openZipEntry(zipPath, name) {
       header.readUInt16LE(26) +
       header.readUInt16LE(28);
 
-    // The read stream closes the file handle when it ends or fails, and
-    // pipeline forwards its errors to the returned stream.
     return pipeline(
       file.createReadStream({ start, end: start + compressedSize - 1 }),
       createInflateRaw(),

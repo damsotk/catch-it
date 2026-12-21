@@ -18,7 +18,6 @@ function useAnchoredPosition(
 ) {
   const [position, setPosition] = useState<Position | null>(null);
 
-  // Checked every frame, because the row moves with the sliding bottom sheet.
   useLayoutEffect(() => {
     let frame = 0;
 

@@ -14,8 +14,6 @@ type UseRouteSearchPanelOptions = {
   onSheetRest: (height: number) => void;
 };
 
-// On desktop the panel is a collapsible card, on phones a bottom sheet that
-// swaps the form for a one-line summary once there is something to show.
 export function useRouteSearchPanel({
   ready,
   status,
@@ -42,20 +40,17 @@ export function useRouteSearchPanel({
     onRest: onSheetRest,
   });
 
-  // Shows the form when it is being filled from the map.
   if (query !== seenQuery) {
     setSeenQuery(query);
     setExpanded(true);
   }
 
-  // Comes back from the map the way it looks best at that moment.
   if (picking !== seenPicking) {
     setSeenPicking(picking);
     setEditing(status !== "success");
     sheet.setSnap(status === "success" ? "half" : "search");
   }
 
-  // Every search makes room for its results, whichever control started it.
   if (status !== seenStatus) {
     setSeenStatus(status);
     if (status === "loading") {
@@ -66,7 +61,6 @@ export function useRouteSearchPanel({
     if (status === "idle") sheet.setSnap("half");
   }
 
-  // Leaves room for the suggestions above the on-screen keyboard.
   const onHeadFocus = (event: FocusEvent<HTMLElement>) => {
     if (event.target.role === "combobox") sheet.setSnap("full");
   };

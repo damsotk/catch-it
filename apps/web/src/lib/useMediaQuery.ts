@@ -1,6 +1,5 @@
 import { useCallback, useSyncExternalStore } from "react";
 
-// Matches Tailwind's "max-md" variant.
 export const PHONE_QUERY = "(max-width: 767.98px)";
 
 export function useMediaQuery(query: string) {

@@ -6,7 +6,6 @@ function read(key: string) {
   try {
     return localStorage.getItem(key);
   } catch {
-    // Storage can be blocked by the browser; the app works without it.
     return null;
   }
 }
@@ -21,7 +20,6 @@ function write(key: string, value: string) {
 }
 
 function subscribe(onChange: () => void) {
-  // "storage" only fires in the other tabs.
   window.addEventListener("storage", onChange);
   window.addEventListener(CHANGE_EVENT, onChange);
   return () => {

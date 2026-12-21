@@ -3,8 +3,6 @@ import type { RouteLeg } from "@catch-it/core";
 export type JourneyStep =
   | { kind: "ride"; leg: RouteLeg }
   | { kind: "walk"; to: string; startTime: number; durationSec: number }
-  // The time between two rides; `to` is set when the next one leaves from a
-  // stop with another name.
   | { kind: "change"; to: string | null; durationSec: number };
 
 const firstStop = (leg: RouteLeg) => leg.stops[0].name;

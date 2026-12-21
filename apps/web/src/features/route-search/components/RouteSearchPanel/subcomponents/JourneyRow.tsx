@@ -4,14 +4,12 @@ const NEUTRAL = "#7d8388";
 
 type JourneyRowProps = {
   time?: string;
-  // How the way continues below this row.
   line?: "solid" | "dotted";
   dot?: boolean;
   color?: string;
   children: ReactNode;
 };
 
-// Time on the left, then the drawn way, then what happens there.
 export function JourneyRow({
   time,
   line,

@@ -5,7 +5,6 @@ import type { JourneyStep } from "@/features/route-search/utils/journeySteps";
 import { routeColor } from "@/features/route-search/utils/routeColor";
 import { formatDuration } from "@/lib/format";
 
-// The whole trip in one row, such as "walk, B, C".
 export function JourneyLines({ steps }: { steps: JourneyStep[] }) {
   const parts = steps.filter((step) => step.kind !== "change");
 
