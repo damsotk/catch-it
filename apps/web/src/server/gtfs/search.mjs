@@ -15,6 +15,10 @@ const WAIT_STEP_SEC = 3600;
 
 const MAX_SEARCHES = 60;
 
+const ARRIVAL_WINDOWS_SEC = [1.5 * 3600, 3 * 3600, 6 * 3600, 12 * 3600];
+const ENOUGH_ARRIVALS = 5;
+const MAX_ARRIVAL_SEARCHES = 200;
+
 function reconstructPath(reached, destination, timetable) {
   const { patterns, routes, stops } = timetable;
   const legs = [];
@@ -94,7 +98,14 @@ function firstCatchable({ timeStart, dep }, trips, from, to, position, time) {
 
 // `origin` and `destination` are places: the stops they can be entered through,
 // each with the seconds it takes to walk there.
-function searchRoute(timetable, services, origin, destination, startTime) {
+function searchRoute(
+  timetable,
+  services,
+  origin,
+  destination,
+  startTime,
+  arriveBy,
+) {
   const { stops, stopsByNode, callsByStop, patterns } = timetable;
   const { callStart, callStop, timeStart, arr, dep } = patterns;
 
@@ -103,7 +114,8 @@ function searchRoute(timetable, services, origin, destination, startTime) {
     reached.set(stop, { time: startTime + walk, boardStop: null });
   }
 
-  let bestArrival = startTime + MAX_JOURNEY_SEC;
+  // Exclusive, hence the extra second to allow arriving right on time.
+  let bestArrival = Math.min(startTime + MAX_JOURNEY_SEC, arriveBy + 1);
   let frontier = new Set(origin.walks.keys());
 
   for (let round = 0; round < MAX_ROUNDS && frontier.size > 0; round += 1) {
@@ -266,31 +278,45 @@ function summarize(legs) {
   };
 }
 
-export function searchDepartures(
+function markFastest(options) {
+  let fastest = 0;
+  for (let i = 1; i < options.length; i += 1) {
+    if (options[i].durationSec < options[fastest].durationSec) fastest = i;
+  }
+
+  return options.map((option, index) => ({
+    ...option,
+    isFastest: index === fastest,
+  }));
+}
+
+// Connections in departure order, leaving from `startTime` on and arriving by
+// `arriveBy`.
+function collectOptions(
   timetable,
+  services,
   origin,
   destination,
-  date,
-  startTimeSec,
-  maxOptions = 15,
+  { startTime, arriveBy = Infinity, maxOptions, maxSearches },
 ) {
-  const services = servicesAround(timetable, date);
   const canWalk = walkBetween(origin, destination) !== null;
   const options = [];
-  let departAfter = startTimeSec;
+  let departAfter = startTime;
   let waitUntil = departAfter + MAX_WAIT_SEC;
 
-  for (let i = 0; i < MAX_SEARCHES && options.length < maxOptions; i += 1) {
+  for (let i = 0; i < maxSearches && options.length < maxOptions; i += 1) {
     const legs = searchRoute(
       timetable,
       services,
       origin,
       destination,
       departAfter,
+      arriveBy,
     );
 
     if (!legs) {
-      if (canWalk) break;
+      // Leaving even later cannot help when the deadline was the obstacle.
+      if (canWalk || departAfter + MAX_JOURNEY_SEC >= arriveBy) break;
       departAfter += WAIT_STEP_SEC;
       if (departAfter > waitUntil) break;
       continue;
@@ -305,13 +331,50 @@ export function searchDepartures(
     waitUntil = departAfter + MAX_WAIT_SEC;
   }
 
-  let fastest = 0;
-  for (let i = 1; i < options.length; i += 1) {
-    if (options[i].durationSec < options[fastest].durationSec) fastest = i;
+  return options;
+}
+
+export function searchDepartures(
+  timetable,
+  origin,
+  destination,
+  date,
+  startTime,
+  maxOptions = 15,
+) {
+  const services = servicesAround(timetable, date);
+  return markFastest(
+    collectOptions(timetable, services, origin, destination, {
+      startTime,
+      maxOptions,
+      maxSearches: MAX_SEARCHES,
+    }),
+  );
+}
+
+// Connections arriving by `arriveBy`, the latest departure first. The engine
+// only searches forward, so it starts shortly before the deadline and looks
+// further back while that yields too few.
+export function searchArrivals(
+  timetable,
+  origin,
+  destination,
+  date,
+  arriveBy,
+  maxOptions = 15,
+) {
+  const services = servicesAround(timetable, date);
+  let options = [];
+
+  for (const window of ARRIVAL_WINDOWS_SEC) {
+    options = collectOptions(timetable, services, origin, destination, {
+      startTime: arriveBy - window,
+      arriveBy,
+      maxOptions: Infinity,
+      maxSearches: MAX_ARRIVAL_SEARCHES,
+    });
+    if (options.length >= ENOUGH_ARRIVALS) break;
   }
 
-  return options.map((option, index) => ({
-    ...option,
-    isFastest: index === fastest,
-  }));
+  return markFastest(options.slice(-maxOptions).reverse());
 }

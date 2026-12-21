@@ -9,7 +9,11 @@ export type RouteSearchRequest = {
   // Coordinates to walk from or to; the name is then only a label.
   originLocation?: Coordinates;
   destinationLocation?: Coordinates;
+  // HH:MM on `date` (YYYY-MM-DD), both in Prague time. Leaves now when omitted.
   time?: string;
+  date?: string;
+  // Treats the time as the latest arrival instead of the earliest departure.
+  arriveBy?: boolean;
 };
 
 export type RouteLegStop = {

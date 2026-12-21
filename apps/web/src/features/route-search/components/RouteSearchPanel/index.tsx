@@ -4,6 +4,7 @@ import { useRef, type CSSProperties } from "react";
 import type { RouteOption } from "@catch-it/core";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
 import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
+import { describeTime } from "@/features/route-search/utils/routeTime";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
 import { ChevronUpGlyph, CloseGlyph } from "@/components/ui/icons";
 import { RouteOptionCard } from "./subcomponents/RouteOptionCard";
@@ -117,7 +118,7 @@ export function RouteSearchPanel({
             <SearchSummary
               origin={form.query.origin}
               destination={form.query.destination}
-              departure={form.query.departure}
+              time={describeTime(form.query.when)}
               onEdit={edit}
             />
           ) : (

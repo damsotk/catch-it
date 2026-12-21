@@ -1,10 +1,11 @@
 import { useRef } from "react";
 import { CollapsibleRow } from "./CollapsibleRow";
-import { ArrowGlyph, ClockGlyph, PinGlyph } from "@/components/ui/icons";
-import { RouteInputRow, RouteSubmitRow } from "./RouteInputRow";
+import { ArrowGlyph, PinGlyph } from "@/components/ui/icons";
+import { RouteSubmitRow } from "./RouteInputRow";
 import { StopInput } from "./StopInput";
 import { SwapButton } from "./SwapButton";
 import { isMyLocation } from "@/features/route-search/utils/myLocation";
+import { TimeRow } from "./TimeRow";
 import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
 
 const PLACE_INPUT_CLASS =
@@ -68,17 +69,12 @@ export function RouteSearchForm({
           {expanded && <SwapButton onClick={form.swap} />}
         </div>
 
-        <CollapsibleRow expanded={expanded} order={3}>
-          <RouteInputRow icon={<ClockGlyph />} tone="gray">
-            <span className="text-sm text-neutral-100">Depart</span>
-            <input
-              type="time"
-              value={form.query.departure}
-              onChange={(event) => form.setDeparture(event.target.value)}
-              onKeyDown={form.submitOnEnter}
-              className="bg-transparent text-base text-neutral-100 outline-none md:text-sm [color-scheme:dark]"
-            />
-          </RouteInputRow>
+        <CollapsibleRow expanded={expanded} order={3} maxHeight={160}>
+          <TimeRow
+            when={form.query.when}
+            onChange={form.setWhen}
+            onKeyDown={form.submitOnEnter}
+          />
         </CollapsibleRow>
 
         <CollapsibleRow expanded={expanded} order={4}>

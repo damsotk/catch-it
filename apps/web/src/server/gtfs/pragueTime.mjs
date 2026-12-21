@@ -34,11 +34,13 @@ const HALF_DAY_SEC = 12 * 3600;
 
 // A time without a date means the closest one: "00:30" asked for at 23:00 is
 // the coming night, not the previous one.
-export function resolveDeparture(time, now = pragueNow()) {
+export function resolveDeparture(time, dateNum, now = pragueNow()) {
   const nowSec = toDaySeconds(now);
   if (!time) return { date: now, startTimeSec: nowSec };
 
   const startTimeSec = timeToSeconds(time);
+  if (dateNum) return { date: fromDateNum(dateNum), startTimeSec };
+
   const isTomorrow = nowSec - startTimeSec > HALF_DAY_SEC;
   return { date: isTomorrow ? addDays(now, 1) : now, startTimeSec };
 }

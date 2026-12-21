@@ -8,6 +8,7 @@ type CollapsibleRowProps = {
   expanded: boolean;
   order: number;
   className?: string;
+  maxHeight?: number;
   children: ReactNode;
 };
 
@@ -15,12 +16,13 @@ export function CollapsibleRow({
   expanded,
   order,
   className = "",
+  maxHeight = ROW_MAX_HEIGHT,
   children,
 }: CollapsibleRowProps) {
   const staggerStep = expanded ? order : ROW_COUNT - 1 - order;
 
   const style: CSSProperties = {
-    maxHeight: expanded ? ROW_MAX_HEIGHT : 0,
+    maxHeight: expanded ? maxHeight : 0,
     opacity: expanded ? 1 : 0,
     transitionDelay: `${staggerStep * ROW_STAGGER_MS}ms`,
   };

@@ -7,7 +7,11 @@ import type {
   RouteSearchResult,
 } from "@catch-it/core";
 import { resolveDeparture, toDateNum } from "@/server/gtfs/pragueTime.mjs";
-import { searchDepartures, walkBetween } from "@/server/gtfs/search.mjs";
+import {
+  searchArrivals,
+  searchDepartures,
+  walkBetween,
+} from "@/server/gtfs/search.mjs";
 import {
   findStopsByName,
   getTimetable,
@@ -154,9 +158,19 @@ export async function POST(request: Request) {
   if (body.time && !/^\d{1,2}:\d{2}$/.test(body.time)) {
     return error(`Invalid time "${body.time}", expected HH:MM.`, 400);
   }
-  const { date, startTimeSec } = resolveDeparture(body.time);
+  if (body.date && !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
+    return error(`Invalid date "${body.date}", expected YYYY-MM-DD.`, 400);
+  }
+  const { date, startTimeSec } = resolveDeparture(
+    body.time,
+    body.date ? Number(body.date.replaceAll("-", "")) : undefined,
+  );
 
   const timetable = await getTimetable();
+
+  if (body.date && !timetable.runsByDate.has(toDateNum(date))) {
+    return error("There is no timetable for this date yet.", 404);
+  }
 
   if (toDateNum(date) > timetable.feedEndDate) {
     return error(
@@ -180,7 +194,8 @@ export async function POST(request: Request) {
     return error("The start and the destination are the same place.", 400);
   }
 
-  const options: EngineOption[] = searchDepartures(
+  const search = body.arriveBy && body.time ? searchArrivals : searchDepartures;
+  const options: EngineOption[] = search(
     timetable,
     from,
     to,

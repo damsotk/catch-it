@@ -2,16 +2,22 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 import type { RouteSearchRequest } from "@catch-it/core";
 import { buildStopNameIndex, findStopName, useStops } from "@/features/stops";
 import { isMyLocation, MY_LOCATION } from "../utils/myLocation";
+import {
+  isComplete,
+  NOW,
+  toRequestTime,
+  type RouteTime,
+} from "../utils/routeTime";
 
 export type RouteQuery = {
   origin: string;
   destination: string;
-  departure: string;
+  when: RouteTime;
 };
 
 export type PlaceField = "origin" | "destination";
 
-const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", departure: "" };
+const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", when: NOW };
 
 type UseRouteSearchFormOptions = {
   // Whether the form currently has results that a change should refresh.
@@ -58,12 +64,14 @@ export function useRouteSearchForm({
     onSearch({
       origin,
       destination,
-      ...(next.departure ? { time: next.departure } : {}),
+      ...toRequestTime(next.when),
     });
   };
 
   const canSubmit =
-    query.origin.trim() !== "" && query.destination.trim() !== "";
+    query.origin.trim() !== "" &&
+    query.destination.trim() !== "" &&
+    isComplete(query.when);
 
   const submit = () => {
     if (canSubmit) run(query);
@@ -81,14 +89,16 @@ export function useRouteSearchForm({
       origin: query.destination,
       destination: query.origin,
     };
-    if (hasResults) run(next);
+    if (hasResults && isComplete(next.when)) run(next);
     else setQuery(next);
   };
 
   // Picked on the map: once both ends are known there is nothing left to ask.
   const pickPlace = (field: PlaceField, name: string) => {
     const next = { ...query, [field]: name };
-    if (next.origin.trim() && next.destination.trim()) run(next);
+    const ready =
+      next.origin.trim() && next.destination.trim() && isComplete(next.when);
+    if (ready) run(next);
     else setQuery(next);
   };
 
@@ -103,7 +113,7 @@ export function useRouteSearchForm({
     setOrigin: (origin: string) => setQuery({ ...query, origin }),
     setDestination: (destination: string) =>
       setQuery({ ...query, destination }),
-    setDeparture: (departure: string) => setQuery({ ...query, departure }),
+    setWhen: (when: RouteTime) => setQuery({ ...query, when }),
     originInvalid: rejected && !resolvePlace(query.origin),
     destinationInvalid: rejected && !resolvePlace(query.destination),
     canSubmit,
