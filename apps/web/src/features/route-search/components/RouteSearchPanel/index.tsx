@@ -6,6 +6,7 @@ import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSe
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
 import { ChevronUpGlyph, CloseGlyph } from "@/components/ui/icons";
 import { RouteOptionCard } from "./subcomponents/RouteOptionCard";
+import { RouteOptionSkeletons } from "./subcomponents/RouteOptionSkeletons";
 import { RouteSearchForm } from "./subcomponents/RouteSearchForm";
 import { usePanelReveal } from "./hooks/usePanelReveal";
 import { useScrollReveal } from "./hooks/useScrollReveal";
@@ -89,14 +90,18 @@ export function RouteSearchPanel({
             expanded ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
         >
-          {options.map((option, index) => (
-            <RouteOptionCard
-              key={`${option.departTimeSec}-${index}`}
-              option={option}
-              selected={index === selectedIndex}
-              onSelect={() => onSelectOption(index)}
-            />
-          ))}
+          {status === "loading" ? (
+            <RouteOptionSkeletons />
+          ) : (
+            options.map((option, index) => (
+              <RouteOptionCard
+                key={`${option.departTimeSec}-${index}`}
+                option={option}
+                selected={index === selectedIndex}
+                onSelect={() => onSelectOption(index)}
+              />
+            ))
+          )}
         </div>
       </div>
     </div>
