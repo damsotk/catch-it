@@ -5,6 +5,8 @@ import { PragueMap } from "@/features/map";
 import {
   RouteLayer,
   RouteSearchPanel,
+  showInUrl,
+  useRouteFromUrl,
   useRouteSearch,
   useRouteSearchForm,
   useSavedRoutes,
@@ -23,9 +25,16 @@ export default function Home() {
   );
   const form = useRouteSearchForm({
     hasResults: result !== null,
-    onSearch: search,
-    onReset: reset,
+    onSearch: (request) => {
+      showInUrl(request);
+      search(request);
+    },
+    onReset: () => {
+      showInUrl(null);
+      reset();
+    },
   });
+  useRouteFromUrl(form.run);
   const options = result?.options ?? NO_OPTIONS;
   const { selectedOption, selectedIndex, selectOption } =
     useSelectedRouteOption(options);

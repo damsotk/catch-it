@@ -1,13 +1,16 @@
 import { FavoriteButton } from "./FavoriteButton";
+import { ShareButton } from "./ShareButton";
 
 type ResultsToolbarProps = {
   count: number;
+  sharePath: string;
   favorite: boolean;
   onToggleFavorite: () => void;
 };
 
 export function ResultsToolbar({
   count,
+  sharePath,
   favorite,
   onToggleFavorite,
 }: ResultsToolbarProps) {
@@ -17,6 +20,7 @@ export function ResultsToolbar({
         {count === 1 ? "1 connection" : `${count} connections`}
       </span>
       <div className="flex">
+        <ShareButton path={sharePath} />
         <FavoriteButton favorite={favorite} onToggle={onToggleFavorite} />
       </div>
     </div>

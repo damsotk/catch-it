@@ -48,6 +48,8 @@ export type RouteOption = {
 export type RouteSearchResult = {
   origin: string;
   destination: string;
+  // YYYY-MM-DD; all times are seconds since its midnight in Prague.
+  date: string;
   departureTimeSec: number;
   options: RouteOption[];
 };

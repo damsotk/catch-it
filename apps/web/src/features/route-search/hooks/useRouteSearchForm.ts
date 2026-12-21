@@ -121,6 +121,7 @@ export function useRouteSearchForm({
     originInvalid: rejected && !resolvePlace(query.origin),
     destinationInvalid: rejected && !resolvePlace(query.destination),
     canSubmit,
+    run,
     runSaved,
     submit,
     submitOnEnter,

@@ -6,7 +6,11 @@ import type {
   RouteSearchRequest,
   RouteSearchResult,
 } from "@catch-it/core";
-import { resolveDeparture, toDateNum } from "@/server/gtfs/pragueTime.mjs";
+import {
+  resolveDeparture,
+  toDateNum,
+  toIsoDate,
+} from "@/server/gtfs/pragueTime.mjs";
 import {
   searchArrivals,
   searchDepartures,
@@ -219,6 +223,7 @@ export async function POST(request: Request) {
   const result: RouteSearchResult = {
     origin,
     destination,
+    date: toIsoDate(date),
     departureTimeSec: startTimeSec,
     options: options.map((option) => ({
       departTimeSec: option.departTimeSec,

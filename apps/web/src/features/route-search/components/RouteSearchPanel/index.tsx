@@ -7,6 +7,7 @@ import type { RouteSearchFormState } from "@/features/route-search/hooks/useRout
 import { describeTime } from "@/features/route-search/utils/routeTime";
 import type { SavedRoutesState } from "@/features/route-search/hooks/useSavedRoutes";
 import { isSameRoute } from "@/features/route-search/utils/savedRoutes";
+import { toConnectionUrl } from "@/features/route-search/utils/routeUrl";
 import { ResultsToolbar } from "./subcomponents/ResultsToolbar";
 import { SavedRoutes } from "./subcomponents/SavedRoutes";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
@@ -163,6 +164,7 @@ export function RouteSearchPanel({
               <>
                 <ResultsToolbar
                   count={options.length}
+                  sharePath={toConnectionUrl(found, options[selectedIndex])}
                   favorite={savedRoutes.routes.some(
                     (route) => route.favorite && isSameRoute(route, found),
                   )}
