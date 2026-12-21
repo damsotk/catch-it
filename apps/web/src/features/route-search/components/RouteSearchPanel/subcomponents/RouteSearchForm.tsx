@@ -1,33 +1,31 @@
 import { useRef } from "react";
-import type { RouteSearchRequest } from "@catch-it/core";
 import { CollapsibleRow } from "./CollapsibleRow";
 import { ArrowGlyph, ClockGlyph, PinGlyph } from "@/components/ui/icons";
 import { RouteInputRow, RouteSubmitRow } from "./RouteInputRow";
 import { StopInput } from "./StopInput";
-import { useRouteSearchForm } from "../hooks/useRouteSearchForm";
+import type { useRouteSearchForm } from "../hooks/useRouteSearchForm";
 
 const PLACE_INPUT_CLASS =
-  "w-full bg-transparent text-sm placeholder:text-neutral-400 outline-none";
+  "w-full bg-transparent text-base placeholder:text-neutral-400 outline-none md:text-sm";
 
 type RouteSearchFormProps = {
+  form: ReturnType<typeof useRouteSearchForm>;
   expanded: boolean;
   searching: boolean;
-  onSearch: (request: RouteSearchRequest) => void;
 };
 
 export function RouteSearchForm({
+  form,
   expanded,
   searching,
-  onSearch,
 }: RouteSearchFormProps) {
-  const form = useRouteSearchForm(onSearch);
   const cardRef = useRef<HTMLDivElement>(null);
 
   return (
     <>
       <div
         ref={cardRef}
-        className="mx-5 mt-1 shrink-0 overflow-hidden rounded-2xl bg-[#1f2423]"
+        className="mx-4 shrink-0 md:mx-5 md:mt-1 overflow-hidden rounded-2xl bg-[#1f2423]"
       >
         <CollapsibleRow expanded={expanded} order={1}>
           <StopInput
@@ -68,7 +66,7 @@ export function RouteSearchForm({
               value={form.departure}
               onChange={(event) => form.setDeparture(event.target.value)}
               onKeyDown={form.submitOnEnter}
-              className="bg-transparent text-sm text-neutral-100 outline-none [color-scheme:dark]"
+              className="bg-transparent text-base text-neutral-100 outline-none md:text-sm [color-scheme:dark]"
             />
           </RouteInputRow>
         </CollapsibleRow>
@@ -86,7 +84,7 @@ export function RouteSearchForm({
       {expanded && (form.originInvalid || form.destinationInvalid) && (
         <p
           role="alert"
-          className="mx-5 mt-3 shrink-0 rounded-2xl bg-[#2a1f21] px-4 py-3 text-xs text-[#ff8a80]"
+          className="mx-4 mt-3 shrink-0 rounded-2xl bg-[#2a1f21] px-4 py-3 text-xs text-[#ff8a80] md:mx-5"
         >
           Choose a stop from the list, so we know exactly where you mean.
         </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { PragueMap } from "@/features/map";
 import {
   RouteLayer,
@@ -14,16 +14,22 @@ const NO_OPTIONS: never[] = [];
 
 export default function Home() {
   const [mapLoaded, setMapLoaded] = useState(false);
+  const [sheetHeight, setSheetHeight] = useState(0);
   const { status, result, error, search } = useRouteSearch();
   const options = result?.options ?? NO_OPTIONS;
   const { selectedOption, selectedIndex, selectOption } =
     useSelectedRouteOption(options);
 
   return (
-    <main className="relative h-dvh w-dvw">
+    <main
+      className="relative h-dvh w-dvw overflow-hidden"
+      style={{ "--map-bottom-inset": `${sheetHeight}px` } as CSSProperties}
+    >
       <PragueMap onLoad={() => setMapLoaded(true)}>
         <StopsLayer hidden={selectedOption !== null} />
-        {selectedOption && <RouteLayer legs={selectedOption.legs} />}
+        {selectedOption && (
+          <RouteLayer legs={selectedOption.legs} bottomInset={sheetHeight} />
+        )}
       </PragueMap>
 
       <RouteSearchPanel
@@ -34,6 +40,7 @@ export default function Home() {
         selectedIndex={selectedIndex}
         onSelectOption={selectOption}
         onSearch={search}
+        onSheetRest={setSheetHeight}
       />
     </main>
   );

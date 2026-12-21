@@ -30,7 +30,12 @@ function useAnchoredPosition(
 
     update();
     window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
+    // The row moves while the bottom sheet slides to another position.
+    window.addEventListener("transitionend", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("transitionend", update);
+    };
   }, [cardRef, rowRef]);
 
   return position;

@@ -19,8 +19,13 @@ import {
 import { TRANSFER_COLOR } from "./constants/routeStyle";
 import { useFitRouteBounds } from "./hooks/useFitRouteBounds";
 
-export function RouteLayer({ legs }: { legs: RouteLeg[] }) {
-  useFitRouteBounds(legs);
+type RouteLayerProps = {
+  legs: RouteLeg[];
+  bottomInset: number;
+};
+
+export function RouteLayer({ legs, bottomInset }: RouteLayerProps) {
+  useFitRouteBounds(legs, bottomInset);
   const showEntrances = useZoomAtLeast(ENTRANCE_ZOOM);
 
   const lines = useMemo(() => toRouteLineCollection(legs), [legs]);
