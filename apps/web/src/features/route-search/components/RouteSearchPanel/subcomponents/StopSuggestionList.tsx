@@ -1,8 +1,7 @@
 import { useLayoutEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { ArrowGlyph } from "@/components/ui/icons";
-import { MY_LOCATION } from "@/features/route-search/utils/myLocation";
-import type { PlaceSuggestion } from "../hooks/useStopCombobox";
+import { isAction, type PlaceSuggestion } from "../hooks/useStopCombobox";
+import { PlaceActionContent } from "./PlaceActionContent";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { normalizeStopName, type StopSuggestion } from "@/features/stops";
 import { MODE_COLORS } from "@/features/stops/constants/transitModes";
@@ -19,26 +18,32 @@ function useAnchoredPosition(
 ) {
   const [position, setPosition] = useState<Position | null>(null);
 
+  // Checked every frame, because the row moves with the sliding bottom sheet.
   useLayoutEffect(() => {
-    const update = () => {
+    let frame = 0;
+
+    const follow = () => {
       const row = rowRef.current?.getBoundingClientRect();
       const card = cardRef.current?.getBoundingClientRect();
-      if (!row || !card) return;
-      setPosition({
-        top: row.bottom + LIST_GAP_PX,
-        left: card.left,
-        width: card.width,
-      });
+      if (row && card) {
+        const next = {
+          top: row.bottom + LIST_GAP_PX,
+          left: card.left,
+          width: card.width,
+        };
+        setPosition((current) =>
+          current?.top === next.top &&
+          current.left === next.left &&
+          current.width === next.width
+            ? current
+            : next,
+        );
+      }
+      frame = requestAnimationFrame(follow);
     };
 
-    update();
-    window.addEventListener("resize", update);
-    // The row moves while the bottom sheet slides to another position.
-    window.addEventListener("transitionend", update);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("transitionend", update);
-    };
+    follow();
+    return () => cancelAnimationFrame(frame);
   }, [cardRef, rowRef]);
 
   return position;
@@ -53,19 +58,6 @@ function splitMatch(name: string, query: string) {
   }
   const end = start + needle.length;
   return [name.slice(0, start), name.slice(start, end), name.slice(end)];
-}
-
-function LocationSuggestion() {
-  return (
-    <>
-      <span className="-ml-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0a84ff] [&>svg]:h-2.5 [&>svg]:w-2.5">
-        <ArrowGlyph />
-      </span>
-      <span className="-ml-1 text-sm font-semibold text-neutral-100">
-        {MY_LOCATION}
-      </span>
-    </>
-  );
 }
 
 function StopSuggestionContent({
@@ -143,7 +135,7 @@ export function StopSuggestionList({
     >
       {suggestions.map((suggestion, index) => (
         <li
-          key={suggestion === MY_LOCATION ? MY_LOCATION : suggestion.name}
+          key={isAction(suggestion) ? suggestion : suggestion.name}
           id={`${id}-${index}`}
           role="option"
           aria-selected={index === activeIndex}
@@ -155,8 +147,8 @@ export function StopSuggestionList({
           }`}
           style={{ animationDelay: `${index * ITEM_STAGGER_MS}ms` }}
         >
-          {suggestion === MY_LOCATION ? (
-            <LocationSuggestion />
+          {isAction(suggestion) ? (
+            <PlaceActionContent action={suggestion} />
           ) : (
             <StopSuggestionContent suggestion={suggestion} query={query} />
           )}

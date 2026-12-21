@@ -1,94 +1,96 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
-import { locate } from "@/lib/locate";
+import type { PlaceAction } from "@/features/route-search/hooks/useRouteSearchForm";
 import {
-  isMyLocation,
-  MY_LOCATION,
-  suggestsMyLocation,
-} from "@/features/route-search/utils/myLocation";
-import {
-  findStopName,
   suggestStops,
   type IndexedStopName,
   type StopSuggestion,
 } from "@/features/stops";
 
-const MAX_SUGGESTIONS = 6;
+const MAX_STOPS = 5;
+const NOTHING = -1;
 
-export type PlaceSuggestion = StopSuggestion | typeof MY_LOCATION;
+export type PlaceSuggestion = StopSuggestion | PlaceAction;
+
+export const isAction = (
+  suggestion: PlaceSuggestion,
+): suggestion is PlaceAction => typeof suggestion === "string";
 
 type UseStopComboboxOptions = {
   index: IndexedStopName[];
   value: string;
-  offerLocation: boolean;
+  actions: PlaceAction[];
   onChange: (value: string) => void;
+  onChoose: (name: string) => void;
+  onAction: (action: PlaceAction) => void;
+  onFocus: () => void;
+  onBlur: () => void;
   onSubmit: () => void;
 };
 
 export function useStopCombobox({
   index,
   value,
-  offerLocation,
+  actions,
   onChange,
+  onChoose,
+  onAction,
+  onFocus,
+  onBlur,
   onSubmit,
 }: UseStopComboboxOptions) {
-  const suggestions = useMemo<PlaceSuggestion[]>(() => {
-    const stops = suggestStops(index, value, MAX_SUGGESTIONS);
-    return offerLocation && suggestsMyLocation(value)
-      ? [MY_LOCATION, ...stops]
-      : stops;
-  }, [index, offerLocation, value]);
+  const stops = useMemo(
+    () => suggestStops(index, value, MAX_STOPS),
+    [index, value],
+  );
+  const suggestions: PlaceSuggestion[] = [...stops, ...actions];
 
   const [open, setOpen] = useState(false);
-  const [highlighted, setHighlighted] = useState(0);
+  // Enter takes the best matching stop, but never an action by accident.
+  const [highlighted, setHighlighted] = useState<number | null>(null);
+  const activeIndex = Math.min(
+    highlighted ?? (stops.length > 0 ? 0 : NOTHING),
+    suggestions.length - 1,
+  );
+  const visible = open && suggestions.length > 0;
 
-  const [onlySuggestion] = suggestions;
-  const alreadyPicked =
-    isMyLocation(value) ||
-    (suggestions.length === 1 &&
-      onlySuggestion !== MY_LOCATION &&
-      onlySuggestion.name === value);
-  const visible = open && suggestions.length > 0 && !alreadyPicked;
-  const activeIndex = Math.min(highlighted, suggestions.length - 1);
+  const show = () => {
+    setOpen(true);
+    setHighlighted(null);
+  };
 
   const change = (next: string) => {
     onChange(next);
-    setOpen(true);
-    setHighlighted(0);
+    show();
   };
 
   const pick = (suggestion: PlaceSuggestion) => {
-    if (suggestion === MY_LOCATION) {
-      onChange(MY_LOCATION);
-      // Asks for permission right away; a refusal is reported by the search.
-      locate().catch(() => {});
-    } else {
-      onChange(suggestion.name);
-    }
     setOpen(false);
+    // Leaving the field lets the next tap on it open the list again.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    if (isAction(suggestion)) onAction(suggestion);
+    else onChoose(suggestion.name);
   };
 
-  const close = () => setOpen(false);
-
-  // Coming back to an unfinished name offers the list again.
-  const onFocus = () => {
-    if (!findStopName(index, value)) setOpen(true);
+  const move = (step: 1 | -1) => {
+    const from = activeIndex === NOTHING && step === -1 ? 0 : activeIndex;
+    setHighlighted((from + step + suggestions.length) % suggestions.length);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (visible && event.key === "ArrowDown") {
       event.preventDefault();
-      setHighlighted((activeIndex + 1) % suggestions.length);
+      move(1);
     } else if (visible && event.key === "ArrowUp") {
       event.preventDefault();
-      setHighlighted(
-        (activeIndex - 1 + suggestions.length) % suggestions.length,
-      );
+      move(-1);
     } else if (visible && event.key === "Escape") {
       event.preventDefault();
-      close();
+      setOpen(false);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if (visible) pick(suggestions[activeIndex]);
+      if (visible && activeIndex !== NOTHING) pick(suggestions[activeIndex]);
       else onSubmit();
     }
   };
@@ -98,10 +100,20 @@ export function useStopCombobox({
     visible,
     activeIndex,
     setHighlighted,
-    change,
     pick,
-    close,
-    onFocus,
-    onKeyDown,
+    inputProps: {
+      onChange: (event: { target: { value: string } }) =>
+        change(event.target.value),
+      onKeyDown,
+      onClick: show,
+      onFocus: () => {
+        onFocus();
+        show();
+      },
+      onBlur: () => {
+        setOpen(false);
+        onBlur();
+      },
+    },
   };
 }

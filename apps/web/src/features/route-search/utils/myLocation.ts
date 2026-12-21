@@ -7,6 +7,3 @@ const NORMALIZED = normalizeStopName(MY_LOCATION);
 
 export const isMyLocation = (value: string) =>
   normalizeStopName(value.trim()) === NORMALIZED;
-
-export const suggestsMyLocation = (value: string) =>
-  NORMALIZED.startsWith(normalizeStopName(value.trim()));

@@ -1,6 +1,7 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import type { RouteSearchRequest } from "@catch-it/core";
 import { buildStopNameIndex, findStopName, useStops } from "@/features/stops";
+import { locate } from "@/lib/locate";
 import { isMyLocation, MY_LOCATION } from "../utils/myLocation";
 import {
   isComplete,
@@ -18,25 +19,30 @@ export type RouteQuery = {
 
 export type PlaceField = "origin" | "destination";
 
+// Ways to fill a field besides typing; always offered under the stops.
+export type PlaceAction = "location";
+
 const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", when: NOW };
 
 type UseRouteSearchFormOptions = {
-  // Whether the form currently has results that a change should refresh.
-  hasResults: boolean;
+  // The route on screen, if any; changing one of its ends finds a new one.
+  found: Pick<RouteQuery, PlaceField> | null;
   onSearch: (request: RouteSearchRequest) => void;
-  onReset: () => void;
 };
 
 export function useRouteSearchForm({
-  hasResults,
+  found,
   onSearch,
-  onReset,
 }: UseRouteSearchFormOptions) {
   const stopsData = useStops();
   const stopIndex = useMemo(() => buildStopNameIndex(stopsData), [stopsData]);
 
   const [query, setQuery] = useState(EMPTY_QUERY);
   const [rejected, setRejected] = useState(false);
+  const [replaced, setReplaced] = useState<{
+    field: PlaceField;
+    name: string;
+  } | null>(null);
 
   // Until the stop list has loaded there is nothing to check against; the
   // server only accepts exact names anyway.
@@ -90,7 +96,7 @@ export function useRouteSearchForm({
       origin: query.destination,
       destination: query.origin,
     };
-    if (hasResults && isComplete(next.when)) run(next);
+    if (found && isComplete(next.when)) run(next);
     else setQuery(next);
   };
 
@@ -103,9 +109,44 @@ export function useRouteSearchForm({
     else setQuery(next);
   };
 
-  const clear = (field: PlaceField) => {
-    setQuery({ ...query, [field]: "" });
-    onReset();
+  const setPlace = (field: PlaceField, name: string) =>
+    setQuery((current) => ({ ...current, [field]: name }));
+
+  const choosePlace = (field: PlaceField, name: string) => {
+    if (found) pickPlace(field, name);
+    else setPlace(field, name);
+  };
+
+  // Touching an end of the route on screen means it has to change, so the
+  // field starts empty. Leaving it empty brings the old end back.
+  const startEditing = (field: PlaceField) => {
+    const name = query[field];
+    if (!found || name === "" || name !== found[field]) return;
+    setReplaced({ field, name });
+    setPlace(field, "");
+  };
+
+  const stopEditing = () => {
+    if (!replaced) return;
+    const { field, name } = replaced;
+    setReplaced(null);
+    setQuery((current) =>
+      current[field] === "" ? { ...current, [field]: name } : current,
+    );
+  };
+
+  const actionsFor = (field: PlaceField): PlaceAction[] => {
+    const other = field === "origin" ? query.destination : query.origin;
+    return isMyLocation(other) ? [] : ["location"];
+  };
+
+  const runAction = (field: PlaceField, action: PlaceAction) => {
+    switch (action) {
+      case "location":
+        // Asks for permission right away; a refusal is reported by the search.
+        locate().catch(() => {});
+        choosePlace(field, MY_LOCATION);
+    }
   };
 
   const runSaved = ({ origin, destination }: SavedRoute) =>
@@ -114,12 +155,14 @@ export function useRouteSearchForm({
   return {
     stopIndex,
     query,
-    setOrigin: (origin: string) => setQuery({ ...query, origin }),
-    setDestination: (destination: string) =>
-      setQuery({ ...query, destination }),
+    setPlace,
+    choosePlace,
+    startEditing,
+    stopEditing,
+    actionsFor,
+    runAction,
     setWhen: (when: RouteTime) => setQuery({ ...query, when }),
-    originInvalid: rejected && !resolvePlace(query.origin),
-    destinationInvalid: rejected && !resolvePlace(query.destination),
+    isInvalid: (field: PlaceField) => rejected && !resolvePlace(query[field]),
     canSubmit,
     run,
     runSaved,
@@ -127,7 +170,6 @@ export function useRouteSearchForm({
     submitOnEnter,
     swap,
     pickPlace,
-    clear,
   };
 }
 

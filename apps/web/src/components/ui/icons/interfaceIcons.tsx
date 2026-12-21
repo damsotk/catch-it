@@ -85,20 +85,6 @@ export function ChevronUpGlyph() {
   );
 }
 
-export function ClearGlyph() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" className="h-4 w-4">
-      <circle cx="12" cy="12" r="9" fill="currentColor" fillOpacity={0.25} />
-      <path
-        d="M9 9l6 6M15 9l-6 6"
-        stroke="currentColor"
-        strokeWidth={1.8}
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function SwapGlyph() {
   return (
     <svg

@@ -20,18 +20,14 @@ export default function Home() {
   const [mapLoaded, setMapLoaded] = useState(false);
   const [sheetHeight, setSheetHeight] = useState(0);
   const savedRoutes = useSavedRoutes();
-  const { status, result, error, search, reset } = useRouteSearch(
+  const { status, result, error, search } = useRouteSearch(
     savedRoutes.remember,
   );
   const form = useRouteSearchForm({
-    hasResults: result !== null,
+    found: result,
     onSearch: (request) => {
       showInUrl(request);
       search(request);
-    },
-    onReset: () => {
-      showInUrl(null);
-      reset();
     },
   });
   useRouteFromUrl(form.run);

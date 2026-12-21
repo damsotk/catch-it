@@ -1,56 +1,47 @@
 import { useId, useRef, type ReactNode, type RefObject } from "react";
+import type {
+  PlaceField,
+  RouteSearchFormState,
+} from "@/features/route-search/hooks/useRouteSearchForm";
 import { RouteInputRow } from "./RouteInputRow";
-import { ClearGlyph } from "@/components/ui/icons";
-import type { IndexedStopName } from "@/features/stops";
 import { StopSuggestionList } from "./StopSuggestionList";
 import { useStopCombobox } from "../hooks/useStopCombobox";
 
 type StopInputProps = {
-  stopIndex: IndexedStopName[];
-  invalid: boolean;
-  offerLocation: boolean;
+  form: RouteSearchFormState;
+  field: PlaceField;
   icon: ReactNode;
   tone: "blue" | "gray";
   isFirst?: boolean;
   placeholder: string;
-  value: string;
-  onChange: (value: string) => void;
-  onClear: () => void;
-  onSubmit: () => void;
   cardRef: RefObject<HTMLElement | null>;
-  className: string;
 };
 
 export function StopInput({
-  stopIndex,
-  invalid,
-  offerLocation,
+  form,
+  field,
   icon,
   tone,
   isFirst,
   placeholder,
-  value,
-  onChange,
-  onClear,
-  onSubmit,
   cardRef,
-  className,
 }: StopInputProps) {
   const listId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const combobox = useStopCombobox({
-    index: stopIndex,
-    value,
-    offerLocation,
-    onChange,
-    onSubmit,
-  });
 
-  const clear = () => {
-    onClear();
-    inputRef.current?.focus();
-  };
+  const value = form.query[field];
+  const invalid = form.isInvalid(field);
+  const combobox = useStopCombobox({
+    index: form.stopIndex,
+    value,
+    actions: form.actionsFor(field),
+    onChange: (next) => form.setPlace(field, next),
+    onChoose: (name) => form.choosePlace(field, name),
+    onAction: (action) => form.runAction(field, action),
+    onFocus: () => form.startEditing(field),
+    onBlur: form.stopEditing,
+    onSubmit: form.submit,
+  });
 
   return (
     <div ref={rowRef}>
@@ -61,35 +52,25 @@ export function StopInput({
         className="pr-13"
       >
         <input
-          ref={inputRef}
+          {...combobox.inputProps}
           value={value}
-          onChange={(event) => combobox.change(event.target.value)}
-          onKeyDown={combobox.onKeyDown}
-          onFocus={combobox.onFocus}
-          onBlur={combobox.close}
           placeholder={placeholder}
           autoComplete="off"
           role="combobox"
+          aria-label={placeholder}
           aria-autocomplete="list"
           aria-expanded={combobox.visible}
           aria-controls={listId}
           aria-activedescendant={
-            combobox.visible ? `${listId}-${combobox.activeIndex}` : undefined
+            combobox.visible && combobox.activeIndex >= 0
+              ? `${listId}-${combobox.activeIndex}`
+              : undefined
           }
           aria-invalid={invalid}
-          className={`${className} ${invalid ? "text-[#ff8a80]" : "text-neutral-100"}`}
+          className={`w-full bg-transparent text-base outline-none placeholder:text-neutral-400 md:text-sm ${
+            invalid ? "text-[#ff8a80]" : "text-neutral-100"
+          }`}
         />
-        {value !== "" && (
-          <button
-            type="button"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={clear}
-            aria-label={`Clear "${placeholder}"`}
-            className="-my-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center text-neutral-400 transition-colors hover:text-neutral-100"
-          >
-            <ClearGlyph />
-          </button>
-        )}
       </RouteInputRow>
 
       {combobox.visible && (
