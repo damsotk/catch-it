@@ -7,7 +7,7 @@ export type StopSuggestion = {
   lines: TransitStopLine[];
 };
 
-type IndexedStopName = StopSuggestion & {
+export type IndexedStopName = StopSuggestion & {
   normalized: string;
   wordStarts: number[];
 };
@@ -61,6 +61,14 @@ export function buildStopNameIndex(
       wordStarts: wordStartIndexes(normalized),
     };
   });
+}
+
+export function findStopName(index: IndexedStopName[], value: string) {
+  const needle = normalizeStopName(value.trim());
+  const match =
+    index.find((item) => item.name === value) ??
+    index.find((item) => item.normalized === needle);
+  return match?.name ?? null;
 }
 
 function matchScore(item: IndexedStopName, needle: string) {

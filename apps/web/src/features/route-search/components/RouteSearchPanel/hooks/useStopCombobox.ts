@@ -1,26 +1,26 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import {
-  buildStopNameIndex,
+  findStopName,
   suggestStops,
-  useStops,
+  type IndexedStopName,
   type StopSuggestion,
 } from "@/features/stops";
 
 const MAX_SUGGESTIONS = 6;
 
 type UseStopComboboxOptions = {
+  index: IndexedStopName[];
   value: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
 };
 
 export function useStopCombobox({
+  index,
   value,
   onChange,
   onSubmit,
 }: UseStopComboboxOptions) {
-  const stopsData = useStops();
-  const index = useMemo(() => buildStopNameIndex(stopsData), [stopsData]);
   const suggestions = useMemo(
     () => suggestStops(index, value, MAX_SUGGESTIONS),
     [index, value],
@@ -46,6 +46,11 @@ export function useStopCombobox({
   };
 
   const close = () => setOpen(false);
+
+  // Coming back to an unfinished name offers the list again.
+  const onFocus = () => {
+    if (!findStopName(index, value)) setOpen(true);
+  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (visible && event.key === "ArrowDown") {
@@ -74,6 +79,7 @@ export function useStopCombobox({
     change,
     pick,
     close,
+    onFocus,
     onKeyDown,
   };
 }

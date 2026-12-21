@@ -124,14 +124,7 @@ export function findStopsByName({ stops }, query) {
   const needle = normalizeStopName(query.trim());
   if (!needle) return [];
 
-  const exact = [];
-  const partial = [];
-
-  stops.forEach((stop, index) => {
-    const name = normalizeStopName(stop.name);
-    if (name === needle) exact.push(index);
-    else if (name.includes(needle)) partial.push(index);
-  });
-
-  return exact.length > 0 ? exact : partial;
+  return stops.flatMap((stop, index) =>
+    normalizeStopName(stop.name) === needle ? index : [],
+  );
 }

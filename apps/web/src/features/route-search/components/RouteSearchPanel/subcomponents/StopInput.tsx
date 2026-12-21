@@ -1,9 +1,12 @@
 import { useId, useRef, type ReactNode, type RefObject } from "react";
 import { RouteInputRow } from "./RouteInputRow";
+import type { IndexedStopName } from "@/features/stops";
 import { StopSuggestionList } from "./StopSuggestionList";
 import { useStopCombobox } from "../hooks/useStopCombobox";
 
 type StopInputProps = {
+  stopIndex: IndexedStopName[];
+  invalid: boolean;
   icon: ReactNode;
   tone: "blue" | "gray";
   isFirst?: boolean;
@@ -16,6 +19,8 @@ type StopInputProps = {
 };
 
 export function StopInput({
+  stopIndex,
+  invalid,
   icon,
   tone,
   isFirst,
@@ -28,7 +33,12 @@ export function StopInput({
 }: StopInputProps) {
   const listId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
-  const combobox = useStopCombobox({ value, onChange, onSubmit });
+  const combobox = useStopCombobox({
+    index: stopIndex,
+    value,
+    onChange,
+    onSubmit,
+  });
 
   return (
     <div ref={rowRef}>
@@ -37,6 +47,7 @@ export function StopInput({
           value={value}
           onChange={(event) => combobox.change(event.target.value)}
           onKeyDown={combobox.onKeyDown}
+          onFocus={combobox.onFocus}
           onBlur={combobox.close}
           placeholder={placeholder}
           autoComplete="off"
@@ -47,7 +58,8 @@ export function StopInput({
           aria-activedescendant={
             combobox.visible ? `${listId}-${combobox.activeIndex}` : undefined
           }
-          className={className}
+          aria-invalid={invalid}
+          className={`${className} ${invalid ? "text-[#ff8a80]" : "text-neutral-100"}`}
         />
       </RouteInputRow>
 

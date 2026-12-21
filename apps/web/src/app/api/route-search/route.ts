@@ -136,12 +136,12 @@ export async function POST(request: Request) {
 
   const origins = findStopsByName(timetable, origin);
   if (origins.length === 0) {
-    return error(`No stop found matching "${origin}".`, 404);
+    return error(`There is no stop called "${origin}".`, 404);
   }
 
   const destinations = findStopsByName(timetable, destination);
   if (destinations.length === 0) {
-    return error(`No stop found matching "${destination}".`, 404);
+    return error(`There is no stop called "${destination}".`, 404);
   }
 
   const options: EngineOption[] = searchDepartures(
