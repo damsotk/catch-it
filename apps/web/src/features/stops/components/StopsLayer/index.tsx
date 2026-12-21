@@ -12,20 +12,35 @@ import {
   STOP_DOT_LAYER_IDS,
   STOP_GROUPS,
 } from "./constants/stopStyle";
-import { useHoveredStop } from "./hooks/useHoveredStop";
+import type { StopRole } from "./subcomponents/StopPopupActions";
+import { useActiveStops } from "./hooks/useActiveStops";
 import { useStopIcons } from "./hooks/useStopIcons";
 
-export function StopsLayer({ hidden }: { hidden: boolean }) {
+type StopsLayerProps = {
+  hidden: boolean;
+  onPickStop: (role: StopRole, name: string) => void;
+};
+
+export function StopsLayer({ hidden, onPickStop }: StopsLayerProps) {
   const stopsData = useStops();
   const stops = useMemo(() => toStopMapItems(stopsData), [stopsData]);
   const geojson = useMemo(() => toStopFeatureCollection(stops), [stops]);
 
   const iconsReady = useStopIcons(stops);
-  const hoveredIndex = useHoveredStop(STOP_DOT_LAYER_IDS);
+  const { hoveredIndex, selectedIndex, deselect } =
+    useActiveStops(STOP_DOT_LAYER_IDS);
 
   const visibility = hidden ? "none" : "visible";
+  const stopAt = (index: number | null) =>
+    hidden || index === null ? null : (stops[index] ?? null);
+  const selectedStop = stopAt(selectedIndex);
   const hoveredStop =
-    hidden || hoveredIndex === null ? null : (stops[hoveredIndex] ?? null);
+    hoveredIndex === selectedIndex ? null : stopAt(hoveredIndex);
+
+  const pick = (role: StopRole, name: string) => {
+    deselect();
+    onPickStop(role, name);
+  };
 
   return (
     <>
@@ -41,6 +56,12 @@ export function StopsLayer({ hidden }: { hidden: boolean }) {
         <StopLabelLayers visibility={visibility} />
       </Source>
 
+      {selectedStop && (
+        <StopPopup
+          stop={selectedStop}
+          onPick={(role) => pick(role, selectedStop.name)}
+        />
+      )}
       {hoveredStop && <StopPopup stop={hoveredStop} />}
     </>
   );

@@ -1,5 +1,6 @@
 import { useRef, useState, type FocusEvent } from "react";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
+import type { RouteQuery } from "@/features/route-search/hooks/useRouteSearchForm";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useBottomSheet } from "./useBottomSheet";
 import { usePanelReveal } from "./usePanelReveal";
@@ -7,6 +8,7 @@ import { usePanelReveal } from "./usePanelReveal";
 type UseRouteSearchPanelOptions = {
   ready: boolean;
   status: RouteSearchStatus;
+  query: RouteQuery;
   onSelectOption: (index: number) => void;
   onSheetRest: (height: number) => void;
 };
@@ -16,6 +18,7 @@ type UseRouteSearchPanelOptions = {
 export function useRouteSearchPanel({
   ready,
   status,
+  query,
   onSelectOption,
   onSheetRest,
 }: UseRouteSearchPanelOptions) {
@@ -23,6 +26,7 @@ export function useRouteSearchPanel({
   const { expanded, setExpanded } = usePanelReveal(ready);
   const [editing, setEditing] = useState(true);
   const [seenStatus, setSeenStatus] = useState(status);
+  const [seenQuery, setSeenQuery] = useState(query);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -32,6 +36,12 @@ export function useRouteSearchPanel({
     headRef,
     onRest: onSheetRest,
   });
+
+  // Shows the form when it is being filled from the map.
+  if (query !== seenQuery) {
+    setSeenQuery(query);
+    setExpanded(true);
+  }
 
   // Every search makes room for its results, whichever control started it.
   if (status !== seenStatus) {

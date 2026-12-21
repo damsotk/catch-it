@@ -32,7 +32,10 @@ export default function Home() {
       style={{ "--map-bottom-inset": `${sheetHeight}px` } as CSSProperties}
     >
       <PragueMap onLoad={() => setMapLoaded(true)}>
-        <StopsLayer hidden={selectedOption !== null} />
+        <StopsLayer
+          hidden={selectedOption !== null}
+          onPickStop={form.pickPlace}
+        />
         {selectedOption && (
           <RouteLayer legs={selectedOption.legs} bottomInset={sheetHeight} />
         )}

@@ -48,6 +48,7 @@ export function RouteSearchPanel({
   } = useRouteSearchPanel({
     ready,
     status,
+    query: form.query,
     onSelectOption,
     onSheetRest,
   });

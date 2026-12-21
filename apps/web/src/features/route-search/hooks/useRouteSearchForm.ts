@@ -82,6 +82,13 @@ export function useRouteSearchForm({
     else setQuery(next);
   };
 
+  // Picked on the map: once both ends are known there is nothing left to ask.
+  const pickPlace = (field: PlaceField, name: string) => {
+    const next = { ...query, [field]: name };
+    if (next.origin.trim() && next.destination.trim()) run(next);
+    else setQuery(next);
+  };
+
   const clear = (field: PlaceField) => {
     setQuery({ ...query, [field]: "" });
     onReset();
@@ -100,6 +107,7 @@ export function useRouteSearchForm({
     submit,
     submitOnEnter,
     swap,
+    pickPlace,
     clear,
   };
 }

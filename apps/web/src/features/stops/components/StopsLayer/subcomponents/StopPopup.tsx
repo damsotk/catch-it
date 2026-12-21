@@ -2,10 +2,17 @@ import { Marker } from "react-map-gl/maplibre";
 import { LineBadge } from "@/components/ui/LineBadge";
 import { MODE_COLORS } from "@/features/stops/constants/transitModes";
 import type { StopMapItem } from "../utils/stopFeatures";
+import { StopPopupActions, type StopRole } from "./StopPopupActions";
 
 const MAX_VISIBLE_LINES = 14;
 
-export function StopPopup({ stop }: { stop: StopMapItem }) {
+type StopPopupProps = {
+  stop: StopMapItem;
+  // Makes the popup clickable, with buttons to route from or to the stop.
+  onPick?: (role: StopRole) => void;
+};
+
+export function StopPopup({ stop, onPick }: StopPopupProps) {
   const visibleLines = stop.lines.slice(0, MAX_VISIBLE_LINES);
   const hiddenCount = stop.lines.length - visibleLines.length;
 
@@ -15,7 +22,11 @@ export function StopPopup({ stop }: { stop: StopMapItem }) {
       latitude={stop.lat}
       anchor="bottom"
       offset={[0, -14]}
-      style={{ pointerEvents: "none", zIndex: 20 }}
+      style={{
+        pointerEvents: onPick ? "auto" : "none",
+        cursor: "default",
+        zIndex: onPick ? 20 : 21,
+      }}
     >
       <div className="max-w-64 rounded-2xl border border-white/10 bg-[#23262e]/90 px-3 py-2 shadow-xl shadow-black/50 backdrop-blur-xl">
         <div className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -48,6 +59,8 @@ export function StopPopup({ stop }: { stop: StopMapItem }) {
             </span>
           )}
         </div>
+
+        {onPick && <StopPopupActions onPick={onPick} />}
       </div>
     </Marker>
   );
