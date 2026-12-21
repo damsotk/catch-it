@@ -5,12 +5,7 @@ import type {
   RouteSearchRequest,
   RouteSearchResult,
 } from "@catch-it/core";
-import {
-  pragueNow,
-  timeToSeconds,
-  toDateNum,
-  toDaySeconds,
-} from "@/server/gtfs/pragueTime.mjs";
+import { resolveDeparture, toDateNum } from "@/server/gtfs/pragueTime.mjs";
 import { searchDepartures } from "@/server/gtfs/search.mjs";
 import {
   findStopsByName,
@@ -125,19 +120,14 @@ export async function POST(request: Request) {
     return error("Both origin and destination are required.", 400);
   }
 
-  const now = pragueNow();
-  const date = toDateNum(now);
-  let startTimeSec = toDaySeconds(now);
-  if (body.time) {
-    if (!/^\d{1,2}:\d{2}$/.test(body.time)) {
-      return error(`Invalid time "${body.time}", expected HH:MM.`, 400);
-    }
-    startTimeSec = timeToSeconds(`${body.time}:00`);
+  if (body.time && !/^\d{1,2}:\d{2}$/.test(body.time)) {
+    return error(`Invalid time "${body.time}", expected HH:MM.`, 400);
   }
+  const { date, startTimeSec } = resolveDeparture(body.time);
 
   const timetable = await getTimetable();
 
-  if (date > timetable.feedEndDate) {
+  if (toDateNum(date) > timetable.feedEndDate) {
     return error(
       `Timetable data expired on ${timetable.feedEndDate} and has not been updated yet.`,
       503,

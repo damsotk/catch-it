@@ -30,6 +30,19 @@ export function addDays(date, days) {
   return next;
 }
 
+const HALF_DAY_SEC = 12 * 3600;
+
+// A time without a date means the closest one: "00:30" asked for at 23:00 is
+// the coming night, not the previous one.
+export function resolveDeparture(time, now = pragueNow()) {
+  const nowSec = toDaySeconds(now);
+  if (!time) return { date: now, startTimeSec: nowSec };
+
+  const startTimeSec = timeToSeconds(time);
+  const isTomorrow = nowSec - startTimeSec > HALF_DAY_SEC;
+  return { date: isTomorrow ? addDays(now, 1) : now, startTimeSec };
+}
+
 export function timeToSeconds(value) {
   const [h, m, s] = value.split(":");
   return Number(h) * 3600 + Number(m) * 60 + Number(s ?? 0);

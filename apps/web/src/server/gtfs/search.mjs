@@ -1,10 +1,19 @@
+import { addDays, toDateNum } from "./pragueTime.mjs";
 import { tripsOnDate } from "./timetable.mjs";
+
+const DAY_SEC = 24 * 3600;
 
 const TRANSFER_BUFFER_SEC = 120;
 
 const MAX_LEGS = 32;
 const MAX_ROUNDS = 4;
 const MAX_JOURNEY_SEC = 3 * 3600;
+
+// With nothing to catch now, look this far ahead for the first connection.
+const MAX_WAIT_SEC = 6 * 3600;
+const WAIT_STEP_SEC = 3600;
+
+const MAX_SEARCHES = 60;
 
 function reconstructPath(reached, destination, timetable) {
   const { patterns, routes, stops } = timetable;
@@ -187,6 +196,15 @@ function searchRoute(timetable, services, origins, destinations, startTime) {
   return legs.length > 0 ? legs : null;
 }
 
+// Night trips belong to the day they started on ("24:40" is 0:40 the next
+// morning), so a search also needs the neighbouring days, shifted to its clock.
+function servicesAround(timetable, date) {
+  return [-1, 0, 1].flatMap((days) => {
+    const active = tripsOnDate(timetable, toDateNum(addDays(date, days)));
+    return active ? { ...active, offset: days * DAY_SEC } : [];
+  });
+}
+
 function summarize(legs) {
   const rides = legs.filter((leg) => !leg.transfer).length;
 
@@ -203,19 +221,17 @@ export function searchDepartures(
   timetable,
   origins,
   destinations,
-  dateNum,
+  date,
   startTimeSec,
   maxOptions = 15,
 ) {
-  const active = tripsOnDate(timetable, dateNum);
-  if (!active) return [];
-
-  const services = [{ ...active, offset: 0 }];
+  const services = servicesAround(timetable, date);
   const destinationSet = new Set(destinations);
   const options = [];
   let departAfter = startTimeSec;
+  let waitUntil = departAfter + MAX_WAIT_SEC;
 
-  while (options.length < maxOptions) {
+  for (let i = 0; i < MAX_SEARCHES && options.length < maxOptions; i += 1) {
     const legs = searchRoute(
       timetable,
       services,
@@ -223,11 +239,20 @@ export function searchDepartures(
       destinationSet,
       departAfter,
     );
-    if (!legs) break;
+
+    if (!legs) {
+      departAfter += WAIT_STEP_SEC;
+      if (departAfter > waitUntil) break;
+      continue;
+    }
 
     const option = summarize(legs);
+    // Leaving later without arriving later makes the previous option pointless.
+    if (options.at(-1)?.arriveTimeSec >= option.arriveTimeSec) options.pop();
     options.push(option);
+
     departAfter = option.departTimeSec + 1;
+    waitUntil = departAfter + MAX_WAIT_SEC;
   }
 
   let fastest = 0;

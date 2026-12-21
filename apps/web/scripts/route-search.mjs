@@ -1,9 +1,6 @@
 import {
-  pragueNow,
+  resolveDeparture,
   secondsToTime,
-  timeToSeconds,
-  toDateNum,
-  toDaySeconds,
 } from "../src/server/gtfs/pragueTime.mjs";
 import { searchDepartures } from "../src/server/gtfs/search.mjs";
 import {
@@ -37,15 +34,14 @@ if (origins.length === 0 || destinations.length === 0) {
   process.exit(1);
 }
 
-const now = pragueNow();
-const startTimeSec = time ? timeToSeconds(`${time}:00`) : toDaySeconds(now);
+const { date, startTimeSec } = resolveDeparture(time);
 
 const startedAt = Date.now();
 const options = searchDepartures(
   timetable,
   origins,
   destinations,
-  toDateNum(now),
+  date,
   startTimeSec,
   15,
 );
