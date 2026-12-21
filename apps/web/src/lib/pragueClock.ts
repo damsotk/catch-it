@@ -30,3 +30,17 @@ export function formatDay(date: string) {
     month: "short",
   });
 }
+
+// Seconds since midnight of `date` in Prague; negative before that day.
+export function secondsSince(date: string) {
+  const now = new Date().toLocaleString("sv-SE", {
+    timeZone: "Europe/Prague",
+    dateStyle: "short",
+    timeStyle: "medium",
+  });
+  return (
+    (Date.parse(`${now.replace(" ", "T")}Z`) -
+      Date.parse(`${date}T00:00:00Z`)) /
+    1000
+  );
+}

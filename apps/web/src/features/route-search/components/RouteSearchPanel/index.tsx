@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import type { RouteOption, RouteSearchResult } from "@catch-it/core";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
 import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
@@ -12,13 +12,12 @@ import { ResultsToolbar } from "./subcomponents/ResultsToolbar";
 import { SavedRoutes } from "./subcomponents/SavedRoutes";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
 import { ChevronUpGlyph, CloseGlyph } from "@/components/ui/icons";
-import { RouteOptionCard } from "./subcomponents/RouteOptionCard";
+import { RouteOptionList } from "./subcomponents/RouteOptionList";
 import { RouteOptionSkeletons } from "./subcomponents/RouteOptionSkeletons";
 import { RouteSearchForm } from "./subcomponents/RouteSearchForm";
 import { SearchSummary } from "./subcomponents/SearchSummary";
 import { SheetHandle } from "./subcomponents/SheetHandle";
 import { useRouteSearchPanel } from "./hooks/useRouteSearchPanel";
-import { useScrollReveal } from "./hooks/useScrollReveal";
 
 type RouteSearchPanelProps = {
   ready?: boolean;
@@ -64,9 +63,6 @@ export function RouteSearchPanel({
     onSelectOption,
     onSheetRest,
   });
-
-  const listRef = useRef<HTMLDivElement>(null);
-  useScrollReveal(listRef, options);
 
   return (
     <div
@@ -149,7 +145,6 @@ export function RouteSearchPanel({
         </div>
 
         <div
-          ref={listRef}
           className={`min-h-0 flex-1 overflow-y-auto overscroll-contain transition-opacity duration-300 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
             expanded ? "opacity-100" : "pointer-events-none opacity-0"
           }`}
@@ -173,14 +168,11 @@ export function RouteSearchPanel({
                   )}
                   onToggleFavorite={() => savedRoutes.toggleFavorite(found)}
                 />
-                {options.map((option, index) => (
-                  <RouteOptionCard
-                    key={`${option.departTimeSec}-${index}`}
-                    option={option}
-                    selected={index === selectedIndex}
-                    onSelect={() => selectOption(index)}
-                  />
-                ))}
+                <RouteOptionList
+                  found={found}
+                  selectedIndex={selectedIndex}
+                  onSelect={selectOption}
+                />
               </>
             )}
           </div>

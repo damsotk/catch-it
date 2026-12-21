@@ -162,3 +162,20 @@ export function MapGlyph() {
     </svg>
   );
 }
+
+export function WalkGlyph() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="h-4 w-4"
+    >
+      <circle cx="13" cy="4" r="1.6" fill="currentColor" stroke="none" />
+      <path d="m12.5 8.5-1.5 6 3.5 3 1 4M11 14.5 9.5 18 7 21.5M8 12.5l1-3 3.5-1 2 3 3 1" />
+    </svg>
+  );
+}
