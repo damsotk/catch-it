@@ -1,209 +1,190 @@
+import { tripsOnDate } from "./timetable.mjs";
+
 const TRANSFER_BUFFER_SEC = 120;
 
 const MAX_LEGS = 32;
+const MAX_ROUNDS = 4;
 const MAX_JOURNEY_SEC = 3 * 3600;
 
-function reconstructPath(reached, destStopId, gtfs) {
-  const { stops, trips, routes, stopTimesByTrip } = gtfs;
+function reconstructPath(reached, destination, timetable) {
+  const { patterns, routes, stops } = timetable;
   const legs = [];
 
-  let current = destStopId;
+  let current = destination;
 
   for (let step = 0; step < MAX_LEGS; step += 1) {
     const entry = reached.get(current);
-    if (!entry || entry.viaTripId === null) break;
+    if (!entry || entry.boardStop === null) break;
 
-    const boardStopId = entry.boardStopId;
-    const boardStop = stops.get(boardStopId);
-    const alightStop = stops.get(current);
+    const base = {
+      boardStopName: stops[entry.boardStop].name,
+      boardTime: entry.boardTime,
+      alightStopName: stops[current].name,
+      alightTime: entry.time,
+    };
 
-    if (entry.viaTripId === "TRANSFER") {
+    if (entry.pattern === null) {
       legs.unshift({
+        ...base,
         transfer: true,
-        routeId: null,
         routeName: null,
         routeColor: null,
         headsign: null,
-        boardStopId,
-        boardStopName: boardStop?.name ?? null,
-        boardTime: entry.boardTime,
-        alightStopId: current,
-        alightStopName: alightStop?.name ?? null,
-        alightTime: entry.time,
-        stopIds: [boardStopId, current],
+        stops: [stops[entry.boardStop], stops[current]],
         shapeId: null,
         boardDist: null,
         alightDist: null,
       });
     } else {
-      const trip = trips.get(entry.viaTripId);
-      const route = trip ? routes.get(trip.routeId) : null;
-      const stopTimes = stopTimesByTrip.get(entry.viaTripId) ?? [];
-      const ridden = stopTimes.slice(
-        entry.boardSeqIndex,
-        entry.alightSeqIndex + 1,
-      );
+      const { routeId, headsign, shapeId } = patterns.info[entry.pattern];
+      const route = routes.get(routeId);
+      const firstCall = patterns.callStart[entry.pattern];
+      const boardCall = firstCall + entry.boardPosition;
+      const alightCall = firstCall + entry.alightPosition;
 
       legs.unshift({
+        ...base,
         transfer: false,
-        routeId: trip?.routeId ?? null,
-        routeName: route ? route.shortName || route.longName || null : null,
+        routeName: route?.shortName || route?.longName || null,
         routeColor: route?.color ?? null,
-        headsign: trip?.headsign ?? null,
-        boardStopId,
-        boardStopName: boardStop?.name ?? null,
-        boardTime: entry.boardTime,
-        alightStopId: current,
-        alightStopName: alightStop?.name ?? null,
-        alightTime: entry.time,
-        stopIds: ridden.map((st) => st.stopId),
-        shapeId: trip?.shapeId ?? null,
-        boardDist: ridden[0]?.dist ?? null,
-        alightDist: ridden[ridden.length - 1]?.dist ?? null,
+        headsign,
+        stops: Array.from(
+          patterns.callStop.subarray(boardCall, alightCall + 1),
+          (stop) => stops[stop],
+        ),
+        shapeId,
+        boardDist: patterns.callDist[boardCall],
+        alightDist: patterns.callDist[alightCall],
       });
     }
 
-    current = boardStopId;
+    current = entry.boardStop;
   }
 
   return legs;
 }
 
-export function searchRoute(
-  gtfs,
-  originStopIds,
-  destinationStopIds,
-  startTimeSec,
-  { maxRounds = 4, excludeRouteIds = null } = {},
-) {
-  const { stops, stopsByNode, trips, stopTimesByTrip, tripsByStop } = gtfs;
+// Index of the first trip in trips[from..to) leaving `position` at `time` or
+// later. Trips of a pattern never overtake, so departures are sorted.
+function firstCatchable({ timeStart, dep }, trips, from, to, position, time) {
+  let low = from;
+  let high = to;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (dep[timeStart[trips[middle]] + position] < time) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+function searchRoute(timetable, services, origins, destinations, startTime) {
+  const { stops, stopsByNode, callsByStop, patterns } = timetable;
+  const { callStart, callStop, timeStart, arr, dep } = patterns;
 
   const reached = new Map();
-  for (const stopId of originStopIds) {
-    if (!stops.has(stopId)) continue;
-    reached.set(stopId, {
-      time: startTimeSec,
-      viaTripId: null,
-      boardStopId: null,
-      boardTime: startTimeSec,
-    });
+  for (const stop of origins) {
+    reached.set(stop, { time: startTime, boardStop: null });
   }
-  if (reached.size === 0) return null;
 
-  const destinations = new Set(destinationStopIds);
+  let bestArrival = startTime + MAX_JOURNEY_SEC;
+  let frontier = new Set(origins);
 
-  const earliestOf = (source) => {
-    let best = null;
-    for (const stopId of destinations) {
-      const entry = source.get(stopId);
-      if (!entry) continue;
-      if (best === null || entry.time < source.get(best).time) best = stopId;
-    }
-    return best;
-  };
-
-  const finish = (stopId) => {
-    const legs = reconstructPath(reached, stopId, gtfs);
-    return legs.length > 0 ? legs : null;
-  };
-
-  const alreadyThere = earliestOf(reached);
-  if (alreadyThere) return finish(alreadyThere);
-
-  let frontier = [...reached.keys()];
-
-  let bestArrival = startTimeSec + MAX_JOURNEY_SEC;
-
-  for (let round = 0; round < maxRounds; round += 1) {
+  for (let round = 0; round < MAX_ROUNDS && frontier.size > 0; round += 1) {
     const updates = new Map();
 
-    const consider = (stopId, candidate) => {
+    const consider = (stop, candidate) => {
       if (candidate.time >= bestArrival) return;
+      if (reached.get(stop)?.time <= candidate.time) return;
+      if (updates.get(stop)?.time <= candidate.time) return;
 
-      const known = reached.get(stopId);
-      if (known && known.time <= candidate.time) return;
-      const pending = updates.get(stopId);
-      if (pending && pending.time <= candidate.time) return;
-
-      updates.set(stopId, candidate);
-      if (destinations.has(stopId)) bestArrival = candidate.time;
+      updates.set(stop, candidate);
+      if (destinations.has(stop)) bestArrival = candidate.time;
     };
 
-    const boardingByTrip = new Map();
-
-    for (const stopId of frontier) {
-      const from = reached.get(stopId);
-      if (!from) continue;
-      if (from.time >= bestArrival) continue;
-
-      const boardings = tripsByStop.get(stopId);
-      if (!boardings) continue;
-
-      for (const { tripId, seqIndex } of boardings) {
-        const known = boardingByTrip.get(tripId);
-        if (known && known.seqIndex <= seqIndex) continue;
-
-        const trip = trips.get(tripId);
-        if (!trip) continue;
-        if (excludeRouteIds && excludeRouteIds.has(trip.routeId)) continue;
-
-        const stopTimes = stopTimesByTrip.get(tripId);
-        if (!stopTimes) continue;
-        if (stopTimes[seqIndex].dep < from.time) continue;
-
-        boardingByTrip.set(tripId, { stopId, seqIndex });
+    // Each pattern is ridden once, from the first frontier stop on its way.
+    const firstPosition = new Map();
+    for (const stop of frontier) {
+      for (const [pattern, position] of callsByStop[stop]) {
+        const known = firstPosition.get(pattern);
+        if (known === undefined || position < known) {
+          firstPosition.set(pattern, position);
+        }
       }
     }
 
-    for (const [tripId, boarding] of boardingByTrip) {
-      const stopTimes = stopTimesByTrip.get(tripId);
-      const board = stopTimes[boarding.seqIndex];
-      if (board.dep >= bestArrival) continue;
+    for (const [pattern, first] of firstPosition) {
+      const calls = callStart[pattern + 1] - callStart[pattern];
 
-      for (let i = boarding.seqIndex + 1; i < stopTimes.length; i += 1) {
-        const alight = stopTimes[i];
-        if (alight.arr >= bestArrival) break;
+      for (const { trips, start, offset } of services) {
+        const from = start[pattern];
+        const to = start[pattern + 1];
+        if (from === to) continue;
 
-        consider(alight.stopId, {
-          time: alight.arr,
-          viaTripId: tripId,
-          boardStopId: boarding.stopId,
-          boardTime: board.dep,
-          boardSeqIndex: boarding.seqIndex,
-          alightSeqIndex: i,
-        });
+        let ridden = to;
+        let boardPosition = -1;
+
+        for (let position = first; position < calls; position += 1) {
+          const stop = callStop[callStart[pattern] + position];
+
+          if (ridden < to) {
+            const times = timeStart[trips[ridden]];
+            consider(stop, {
+              time: arr[times + position] + offset,
+              pattern,
+              boardStop: callStop[callStart[pattern] + boardPosition],
+              boardTime: dep[times + boardPosition] + offset,
+              boardPosition,
+              alightPosition: position,
+            });
+          }
+
+          if (!frontier.has(stop)) continue;
+
+          const earliest = firstCatchable(
+            patterns,
+            trips,
+            from,
+            ridden,
+            position,
+            reached.get(stop).time - offset,
+          );
+          if (earliest < ridden) {
+            ridden = earliest;
+            boardPosition = position;
+          }
+        }
       }
     }
 
-    for (const [stopId, update] of [...updates]) {
-      const stop = stops.get(stopId);
-      if (!stop) continue;
-
-      const siblings = stopsByNode.get(stop.nodeId);
-      if (!siblings) continue;
-
-      for (const siblingId of siblings) {
-        if (siblingId === stopId) continue;
-        consider(siblingId, {
+    for (const [stop, update] of [...updates]) {
+      for (const sibling of stopsByNode.get(stops[stop].nodeId)) {
+        if (sibling === stop) continue;
+        consider(sibling, {
           time: update.time + TRANSFER_BUFFER_SEC,
-          viaTripId: "TRANSFER",
-          boardStopId: stopId,
+          pattern: null,
+          boardStop: stop,
           boardTime: update.time,
         });
       }
     }
 
-    if (updates.size === 0) break;
-
-    frontier = [];
-    for (const [stopId, update] of updates) {
-      reached.set(stopId, update);
-      if (update.time < bestArrival) frontier.push(stopId);
+    frontier = new Set();
+    for (const [stop, update] of updates) {
+      reached.set(stop, update);
+      if (update.time < bestArrival) frontier.add(stop);
     }
   }
 
-  const reachedDest = earliestOf(reached);
-  return reachedDest ? finish(reachedDest) : null;
+  let best = null;
+  for (const stop of destinations) {
+    const time = reached.get(stop)?.time;
+    if (time === undefined) continue;
+    if (best === null || time < reached.get(best).time) best = stop;
+  }
+  if (best === null) return null;
+
+  const legs = reconstructPath(reached, best, timetable);
+  return legs.length > 0 ? legs : null;
 }
 
 function summarize(legs) {
@@ -219,20 +200,27 @@ function summarize(legs) {
 }
 
 export function searchDepartures(
-  gtfs,
-  originStopIds,
-  destinationStopIds,
+  timetable,
+  origins,
+  destinations,
+  dateNum,
   startTimeSec,
   maxOptions = 15,
 ) {
+  const active = tripsOnDate(timetable, dateNum);
+  if (!active) return [];
+
+  const services = [{ ...active, offset: 0 }];
+  const destinationSet = new Set(destinations);
   const options = [];
   let departAfter = startTimeSec;
 
-  for (let round = 0; round < maxOptions; round += 1) {
+  while (options.length < maxOptions) {
     const legs = searchRoute(
-      gtfs,
-      originStopIds,
-      destinationStopIds,
+      timetable,
+      services,
+      origins,
+      destinationSet,
       departAfter,
     );
     if (!legs) break;

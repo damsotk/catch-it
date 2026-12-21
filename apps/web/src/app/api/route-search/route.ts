@@ -6,17 +6,20 @@ import type {
   RouteSearchResult,
 } from "@catch-it/core";
 import {
-  findStopsByName,
-  sliceShape,
+  pragueNow,
   timeToSeconds,
-} from "@/server/gtfs/loadGtfs.mjs";
-import { pragueNow, toDaySeconds } from "@/server/gtfs/pragueTime.mjs";
+  toDateNum,
+  toDaySeconds,
+} from "@/server/gtfs/pragueTime.mjs";
 import { searchDepartures } from "@/server/gtfs/search.mjs";
-import { getGtfs } from "@/server/gtfs/store.mjs";
+import {
+  findStopsByName,
+  getTimetable,
+  sliceShape,
+} from "@/server/gtfs/timetable.mjs";
 import type {
   EngineLeg,
   EngineOption,
-  GtfsContext,
   GtfsEntrance,
   GtfsStop,
 } from "@/server/gtfs/types";
@@ -24,6 +27,8 @@ import type {
 export const runtime = "nodejs";
 
 const MAX_OPTIONS = 15;
+
+type Timetable = Awaited<ReturnType<typeof getTimetable>>;
 
 function error(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -38,14 +43,14 @@ function distance2(a: Point, b: Point): number {
 }
 
 function entranceFor(
-  stop: GtfsStop | undefined,
-  other: GtfsStop | undefined,
-  gtfs: GtfsContext,
+  stop: GtfsStop,
+  other: GtfsStop,
+  timetable: Timetable,
 ): GtfsEntrance | null {
-  if (!stop?.stationId || !other) return null;
-  if (other.stationId === stop.stationId) return null;
+  if (!stop.stationId || other.stationId === stop.stationId) return null;
 
-  const entrances = gtfs.entrancesByStation.get(stop.stationId);
+  const entrances: GtfsEntrance[] | undefined =
+    timetable.entrancesByStation.get(stop.stationId);
   if (!entrances?.length) return null;
 
   return entrances.reduce((best, entrance) =>
@@ -53,13 +58,14 @@ function entranceFor(
   );
 }
 
-function walkLeg(leg: EngineLeg, stops: RouteLegStop[], gtfs: GtfsContext) {
-  const from = gtfs.stops.get(leg.boardStopId);
-  const to = gtfs.stops.get(leg.alightStopId);
-  const exit = entranceFor(from, to, gtfs);
-  const entry = entranceFor(to, from, gtfs);
+function walkLeg(leg: EngineLeg, timetable: Timetable) {
+  const [from, to] = leg.stops;
+  const exit = entranceFor(from, to, timetable);
+  const entry = entranceFor(to, from, timetable);
 
-  const points = stops.map((stop) => [stop.lon, stop.lat] as [number, number]);
+  const points = leg.stops.map(
+    (stop) => [stop.lon, stop.lat] as [number, number],
+  );
   if (exit) points[0] = [exit.lon, exit.lat];
   if (entry) points[points.length - 1] = [entry.lon, entry.lat];
 
@@ -70,16 +76,13 @@ function walkLeg(leg: EngineLeg, stops: RouteLegStop[], gtfs: GtfsContext) {
   };
 }
 
-function toWireLeg(leg: EngineLeg, gtfs: GtfsContext): RouteLeg {
-  const stops: RouteLegStop[] = leg.stopIds
-    .map((id) => gtfs.stops.get(id))
-    .filter((stop) => stop !== undefined)
-    .map((stop) => ({
-      id: stop.id,
-      name: stop.name,
-      lat: stop.lat,
-      lon: stop.lon,
-    }));
+function toWireLeg(leg: EngineLeg, timetable: Timetable): RouteLeg {
+  const stops: RouteLegStop[] = leg.stops.map(({ id, name, lat, lon }) => ({
+    id,
+    name,
+    lat,
+    lon,
+  }));
 
   const base = {
     transfer: leg.transfer,
@@ -91,10 +94,14 @@ function toWireLeg(leg: EngineLeg, gtfs: GtfsContext): RouteLeg {
     stops,
   };
 
-  if (leg.transfer) return { ...base, ...walkLeg(leg, stops, gtfs) };
+  if (leg.transfer) return { ...base, ...walkLeg(leg, timetable) };
 
-  const shapePoints = leg.shapeId ? gtfs.shapes.get(leg.shapeId) : null;
-  const exact = sliceShape(shapePoints, leg.boardDist, leg.alightDist);
+  const exact = sliceShape(
+    timetable,
+    leg.shapeId,
+    leg.boardDist,
+    leg.alightDist,
+  ) as RouteLeg["geometry"] | null;
 
   return {
     ...base,
@@ -118,7 +125,9 @@ export async function POST(request: Request) {
     return error("Both origin and destination are required.", 400);
   }
 
-  let startTimeSec = toDaySeconds(pragueNow());
+  const now = pragueNow();
+  const date = toDateNum(now);
+  let startTimeSec = toDaySeconds(now);
   if (body.time) {
     if (!/^\d{1,2}:\d{2}$/.test(body.time)) {
       return error(`Invalid time "${body.time}", expected HH:MM.`, 400);
@@ -126,30 +135,30 @@ export async function POST(request: Request) {
     startTimeSec = timeToSeconds(`${body.time}:00`);
   }
 
-  const gtfs: GtfsContext = await getGtfs();
+  const timetable = await getTimetable();
 
-  const { date, feedEndDate } = gtfs.stats;
-  if (feedEndDate !== null && date > feedEndDate) {
+  if (date > timetable.feedEndDate) {
     return error(
-      `Timetable data expired on ${feedEndDate} and has not been updated yet.`,
+      `Timetable data expired on ${timetable.feedEndDate} and has not been updated yet.`,
       503,
     );
   }
 
-  const originStopIds = findStopsByName(gtfs.stops, origin);
-  if (originStopIds.length === 0) {
+  const origins = findStopsByName(timetable, origin);
+  if (origins.length === 0) {
     return error(`No stop found matching "${origin}".`, 404);
   }
 
-  const destinationStopIds = findStopsByName(gtfs.stops, destination);
-  if (destinationStopIds.length === 0) {
+  const destinations = findStopsByName(timetable, destination);
+  if (destinations.length === 0) {
     return error(`No stop found matching "${destination}".`, 404);
   }
 
   const options: EngineOption[] = searchDepartures(
-    gtfs,
-    originStopIds,
-    destinationStopIds,
+    timetable,
+    origins,
+    destinations,
+    date,
     startTimeSec,
     MAX_OPTIONS,
   );
@@ -171,7 +180,7 @@ export async function POST(request: Request) {
       durationSec: option.durationSec,
       transfers: option.transfers,
       isFastest: option.isFastest,
-      legs: option.legs.map((leg) => toWireLeg(leg, gtfs)),
+      legs: option.legs.map((leg) => toWireLeg(leg, timetable)),
     })),
   };
 

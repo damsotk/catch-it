@@ -1,12 +1,16 @@
 import {
-  findStopsByName,
+  pragueNow,
   secondsToTime,
-  sliceShape,
   timeToSeconds,
-} from "../src/server/gtfs/loadGtfs.mjs";
-import { pragueNow, toDaySeconds } from "../src/server/gtfs/pragueTime.mjs";
+  toDateNum,
+  toDaySeconds,
+} from "../src/server/gtfs/pragueTime.mjs";
 import { searchDepartures } from "../src/server/gtfs/search.mjs";
-import { getGtfs } from "../src/server/gtfs/store.mjs";
+import {
+  findStopsByName,
+  getTimetable,
+  sliceShape,
+} from "../src/server/gtfs/timetable.mjs";
 
 const [origin, destination, time] = process.argv.slice(2);
 
@@ -17,29 +21,31 @@ if (!origin || !destination) {
   process.exit(1);
 }
 
-const gtfs = await getGtfs();
-console.log("feed:", gtfs.stats);
-
-const originStopIds = findStopsByName(gtfs.stops, origin);
-const destinationStopIds = findStopsByName(gtfs.stops, destination);
+const timetable = await getTimetable();
 console.log(
-  `resolved: "${origin}" -> ${originStopIds.length} stop(s), "${destination}" -> ${destinationStopIds.length} stop(s)`,
+  `timetable valid until ${timetable.feedEndDate}, loaded in ${timetable.loadMs}ms`,
 );
 
-if (originStopIds.length === 0 || destinationStopIds.length === 0) {
+const origins = findStopsByName(timetable, origin);
+const destinations = findStopsByName(timetable, destination);
+console.log(
+  `resolved: "${origin}" -> ${origins.length} stop(s), "${destination}" -> ${destinations.length} stop(s)`,
+);
+
+if (origins.length === 0 || destinations.length === 0) {
   console.error("No matching stops, nothing to search.");
   process.exit(1);
 }
 
-const startTimeSec = time
-  ? timeToSeconds(`${time}:00`)
-  : toDaySeconds(pragueNow());
+const now = pragueNow();
+const startTimeSec = time ? timeToSeconds(`${time}:00`) : toDaySeconds(now);
 
 const startedAt = Date.now();
 const options = searchDepartures(
-  gtfs,
-  originStopIds,
-  destinationStopIds,
+  timetable,
+  origins,
+  destinations,
+  toDateNum(now),
   startTimeSec,
   15,
 );
@@ -61,12 +67,16 @@ for (const option of options) {
       continue;
     }
 
-    const shapePoints = leg.shapeId ? gtfs.shapes.get(leg.shapeId) : null;
-    const geometry = sliceShape(shapePoints, leg.boardDist, leg.alightDist);
+    const geometry = sliceShape(
+      timetable,
+      leg.shapeId,
+      leg.boardDist,
+      leg.alightDist,
+    );
 
     console.log(
       `    ${String(leg.routeName).padEnd(6)} ${leg.boardStopName} (${secondsToTime(leg.boardTime)}) -> ${leg.alightStopName} (${secondsToTime(leg.alightTime)})` +
-        `  ${leg.stopIds.length} stops, geometry: ${geometry ? `${geometry.length} pts` : "fallback"}`,
+        `  ${leg.stops.length} stops, geometry: ${geometry ? `${geometry.length} pts` : "fallback"}`,
     );
   }
 

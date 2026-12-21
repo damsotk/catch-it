@@ -59,8 +59,8 @@ pnpm --filter @catch-it/web dev
 
 Routes are computed from the [PID GTFS feed](https://pid.cz/o-systemu/opendata/),
 which is regenerated every day around 4:00–4:30 Prague time and covers the next
-14 days. It lives in `data/gtfs/PID_GTFS.zip` (not committed) and is read
-without unpacking.
+14 days. `pnpm gtfs:update` downloads it to `data/gtfs` (not committed) and turns it
+into compact files the API loads in a fraction of a second.
 
 - **Locally**: `pnpm dev` and `pnpm build` download the feed if it has changed.
   To update it by hand, run `pnpm --filter @catch-it/web gtfs:update`.

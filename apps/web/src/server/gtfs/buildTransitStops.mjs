@@ -67,12 +67,11 @@ const compareLines = (a, b) =>
   modeRank(a.mode) - modeRank(b.mode) ||
   a.name.localeCompare(b.name, "cs", { numeric: true });
 
-let cached = null;
-
-async function loadTransitStops() {
+// Runs at build time; the result is served as is by /api/stops.
+export async function buildTransitStops(feedPath) {
   const routes = new Map();
 
-  await readFeedFile("routes.txt", (row) => {
+  await readFeedFile(feedPath, "routes.txt", (row) => {
     routes.set(row.route_id, {
       name: row.route_short_name,
       mode: MODE_BY_ROUTE_TYPE[row.route_type] ?? "other",
@@ -83,7 +82,7 @@ async function loadTransitStops() {
   const routeIdsByStop = new Map();
   const patterns = new Map();
 
-  await readFeedFile("route_stops.txt", (row) => {
+  await readFeedFile(feedPath, "route_stops.txt", (row) => {
     if (!routes.has(row.route_id)) return;
 
     const routeIds = routeIdsByStop.get(row.stop_id);
@@ -101,7 +100,7 @@ async function loadTransitStops() {
   const positions = new Map();
   const entranceRows = [];
 
-  await readFeedFile("stops.txt", (row) => {
+  await readFeedFile(feedPath, "stops.txt", (row) => {
     if (row.location_type === "2") {
       entranceRows.push(row);
       return;
@@ -275,17 +274,4 @@ function departureBearing(stopIds, departures, mode) {
 
   const degrees = (Math.atan2(x, y) * 180) / Math.PI;
   return Math.round((degrees + 360) % 360);
-}
-
-export function getTransitStops() {
-  if (!cached) {
-    const promise = loadTransitStops();
-    cached = promise;
-
-    promise.catch(() => {
-      if (cached === promise) cached = null;
-    });
-  }
-
-  return cached;
 }
