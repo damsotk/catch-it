@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
-import { readCsv } from "./csv.mjs";
+import { loadFeedEndDate, readFeedFile } from "./feed.mjs";
+import { pragueNow, toDateNum } from "./pragueTime.mjs";
 
 const WEEKDAY_COLUMNS = [
   "monday",
@@ -11,27 +10,6 @@ const WEEKDAY_COLUMNS = [
   "saturday",
   "sunday",
 ];
-
-function resolveGtfsDir() {
-  const candidates = [
-    process.env.GTFS_DIR,
-    path.resolve(process.cwd(), "data/gtfs"),
-    path.resolve(process.cwd(), "../../data/gtfs"),
-    path.resolve(process.cwd(), "apps/web/data/gtfs"),
-  ].filter(Boolean);
-
-  for (const dir of candidates) {
-    if (existsSync(path.join(dir, "stops.txt"))) return dir;
-  }
-
-  throw new Error(
-    "GTFS feed not found. Looked in:\n" +
-      candidates.map((c) => "  " + c).join("\n") +
-      "\nDownload http://data.pid.cz/PID_GTFS.zip and unpack it there, or set GTFS_DIR.",
-  );
-}
-
-export const gtfsFile = (name) => path.join(resolveGtfsDir(), name);
 
 export function timeToSeconds(value) {
   const [h, m, s] = value.split(":");
@@ -50,25 +28,19 @@ function parseDistance(value) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function toDateNum(date) {
-  return (
-    date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate()
-  );
-}
-
 export async function loadActiveServiceIds(date) {
   const dateNum = toDateNum(date);
   const weekday = WEEKDAY_COLUMNS[(date.getDay() + 6) % 7];
   const active = new Set();
 
-  await readCsv(gtfsFile("calendar.txt"), (row) => {
+  await readFeedFile("calendar.txt", (row) => {
     if (row[weekday] !== "1") return;
     if (dateNum < Number(row.start_date)) return;
     if (dateNum > Number(row.end_date)) return;
     active.add(row.service_id);
   });
 
-  await readCsv(gtfsFile("calendar_dates.txt"), (row) => {
+  await readFeedFile("calendar_dates.txt", (row) => {
     if (Number(row.date) !== dateNum) return;
     if (row.exception_type === "1") active.add(row.service_id);
     else if (row.exception_type === "2") active.delete(row.service_id);
@@ -82,7 +54,7 @@ export async function loadStops() {
   const stopsByNode = new Map();
   const entrancesByStation = new Map();
 
-  await readCsv(gtfsFile("stops.txt"), (row) => {
+  await readFeedFile("stops.txt", (row) => {
     if (row.location_type === "2") {
       const entrance = {
         id: row.stop_id,
@@ -118,7 +90,7 @@ export async function loadStops() {
 export async function loadRoutes() {
   const routes = new Map();
 
-  await readCsv(gtfsFile("routes.txt"), (row) => {
+  await readFeedFile("routes.txt", (row) => {
     routes.set(row.route_id, {
       id: row.route_id,
       shortName: row.route_short_name,
@@ -134,7 +106,7 @@ export async function loadRoutes() {
 export async function loadActiveTrips(activeServiceIds) {
   const trips = new Map();
 
-  await readCsv(gtfsFile("trips.txt"), (row) => {
+  await readFeedFile("trips.txt", (row) => {
     if (!activeServiceIds.has(row.service_id)) return;
 
     trips.set(row.trip_id, {
@@ -151,7 +123,7 @@ export async function loadActiveTrips(activeServiceIds) {
 export async function loadStopTimes(activeTrips) {
   const stopTimesByTrip = new Map();
 
-  await readCsv(gtfsFile("stop_times.txt"), (row) => {
+  await readFeedFile("stop_times.txt", (row) => {
     if (!activeTrips.has(row.trip_id)) return;
 
     const entry = {
@@ -191,7 +163,7 @@ export async function loadShapes(activeTrips) {
 
   const shapes = new Map();
 
-  await readCsv(gtfsFile("shapes.txt"), (row) => {
+  await readFeedFile("shapes.txt", (row) => {
     if (!neededShapeIds.has(row.shape_id)) return;
 
     const point = {
@@ -248,17 +220,7 @@ export function findStopsByName(stops, query) {
   return exact.length > 0 ? exact : partial;
 }
 
-export async function loadFeedEndDate() {
-  let endDate = null;
-
-  await readCsv(gtfsFile("feed_info.txt"), (row) => {
-    if (row.feed_end_date) endDate = Number(row.feed_end_date);
-  });
-
-  return endDate;
-}
-
-export async function loadGtfs(date = new Date()) {
+export async function loadGtfs(date = pragueNow()) {
   const startedAt = Date.now();
 
   const [

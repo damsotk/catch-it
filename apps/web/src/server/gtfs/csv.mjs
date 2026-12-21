@@ -1,4 +1,3 @@
-import { createReadStream } from "node:fs";
 import { createInterface } from "node:readline";
 
 export function parseCsvLine(line) {
@@ -37,9 +36,8 @@ export function parseCsvLine(line) {
   return fields;
 }
 
-export async function readCsv(filePath, onRow) {
-  const stream = createReadStream(filePath, { encoding: "utf8" });
-  const lines = createInterface({ input: stream, crlfDelay: Infinity });
+export async function readCsv(input, onRow) {
+  const lines = createInterface({ input, crlfDelay: Infinity });
 
   let headers = null;
 

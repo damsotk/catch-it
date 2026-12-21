@@ -54,3 +54,25 @@ To run a command for a single app only:
 ```bash
 pnpm --filter @catch-it/web dev
 ```
+
+## Timetable data
+
+Routes are computed from the [PID GTFS feed](https://pid.cz/o-systemu/opendata/),
+which is regenerated every day around 4:00–4:30 Prague time and covers the next
+14 days. It lives in `data/gtfs/PID_GTFS.zip` (not committed) and is read
+without unpacking.
+
+- **Locally**: `pnpm dev` and `pnpm build` download the feed if it has changed.
+  To update it by hand, run `pnpm --filter @catch-it/web gtfs:update`.
+- **On Vercel**: the feed is downloaded during the build. A daily cron job
+  (`apps/web/vercel.json`, 04:00 UTC) calls `/api/cron/refresh-gtfs`, which
+  triggers a new deployment. If the download fails, the build fails and the
+  previous deployment stays live.
+
+The Vercel project needs `apps/web` as its Root Directory and two production
+environment variables:
+
+| Variable               | Value                                                              |
+| ---------------------- | ------------------------------------------------------------------ |
+| `GTFS_DEPLOY_HOOK_URL` | Deploy hook for `master`, from Settings → Git → Deploy Hooks       |
+| `CRON_SECRET`          | Any random string; Vercel sends it with every cron request         |

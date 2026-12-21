@@ -3,9 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm gtfs:update && next dev",
+    "build": "pnpm gtfs:update && next build",
     "start": "next start",
+    "gtfs:update": "node scripts/update-gtfs.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit"
   },

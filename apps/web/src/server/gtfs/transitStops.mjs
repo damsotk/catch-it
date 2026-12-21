@@ -1,5 +1,4 @@
-import { readCsv } from "./csv.mjs";
-import { gtfsFile } from "./loadGtfs.mjs";
+import { readFeedFile } from "./feed.mjs";
 
 const MODE_BY_ROUTE_TYPE = {
   0: "tram",
@@ -73,7 +72,7 @@ let cached = null;
 async function loadTransitStops() {
   const routes = new Map();
 
-  await readCsv(gtfsFile("routes.txt"), (row) => {
+  await readFeedFile("routes.txt", (row) => {
     routes.set(row.route_id, {
       name: row.route_short_name,
       mode: MODE_BY_ROUTE_TYPE[row.route_type] ?? "other",
@@ -84,7 +83,7 @@ async function loadTransitStops() {
   const routeIdsByStop = new Map();
   const patterns = new Map();
 
-  await readCsv(gtfsFile("route_stops.txt"), (row) => {
+  await readFeedFile("route_stops.txt", (row) => {
     if (!routes.has(row.route_id)) return;
 
     const routeIds = routeIdsByStop.get(row.stop_id);
@@ -102,7 +101,7 @@ async function loadTransitStops() {
   const positions = new Map();
   const entranceRows = [];
 
-  await readCsv(gtfsFile("stops.txt"), (row) => {
+  await readFeedFile("stops.txt", (row) => {
     if (row.location_type === "2") {
       entranceRows.push(row);
       return;

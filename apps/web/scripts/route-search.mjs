@@ -4,6 +4,7 @@ import {
   sliceShape,
   timeToSeconds,
 } from "../src/server/gtfs/loadGtfs.mjs";
+import { pragueNow, toDaySeconds } from "../src/server/gtfs/pragueTime.mjs";
 import { searchDepartures } from "../src/server/gtfs/search.mjs";
 import { getGtfs } from "../src/server/gtfs/store.mjs";
 
@@ -32,10 +33,7 @@ if (originStopIds.length === 0 || destinationStopIds.length === 0) {
 
 const startTimeSec = time
   ? timeToSeconds(`${time}:00`)
-  : (() => {
-      const now = new Date();
-      return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-    })();
+  : toDaySeconds(pragueNow());
 
 const startedAt = Date.now();
 const options = searchDepartures(

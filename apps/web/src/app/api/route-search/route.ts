@@ -10,6 +10,7 @@ import {
   sliceShape,
   timeToSeconds,
 } from "@/server/gtfs/loadGtfs.mjs";
+import { pragueNow, toDaySeconds } from "@/server/gtfs/pragueTime.mjs";
 import { searchDepartures } from "@/server/gtfs/search.mjs";
 import { getGtfs } from "@/server/gtfs/store.mjs";
 import type {
@@ -23,11 +24,6 @@ import type {
 export const runtime = "nodejs";
 
 const MAX_OPTIONS = 15;
-
-function nowSeconds(): number {
-  const now = new Date();
-  return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
-}
 
 function error(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -122,7 +118,7 @@ export async function POST(request: Request) {
     return error("Both origin and destination are required.", 400);
   }
 
-  let startTimeSec = nowSeconds();
+  let startTimeSec = toDaySeconds(pragueNow());
   if (body.time) {
     if (!/^\d{1,2}:\d{2}$/.test(body.time)) {
       return error(`Invalid time "${body.time}", expected HH:MM.`, 400);
@@ -135,7 +131,7 @@ export async function POST(request: Request) {
   const { date, feedEndDate } = gtfs.stats;
   if (feedEndDate !== null && date > feedEndDate) {
     return error(
-      `The GTFS feed expired on ${feedEndDate}. Download a fresh http://data.pid.cz/PID_GTFS.zip into data/gtfs and restart the server.`,
+      `Timetable data expired on ${feedEndDate} and has not been updated yet.`,
       503,
     );
   }
