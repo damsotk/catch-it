@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
-import type { RouteOption, RouteSearchRequest } from "@catch-it/core";
+import type { RouteOption } from "@catch-it/core";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
+import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
 import { ChevronUpGlyph, CloseGlyph } from "@/components/ui/icons";
 import { RouteOptionCard } from "./subcomponents/RouteOptionCard";
@@ -15,23 +16,23 @@ import { useScrollReveal } from "./hooks/useScrollReveal";
 
 type RouteSearchPanelProps = {
   ready?: boolean;
+  form: RouteSearchFormState;
   status: RouteSearchStatus;
   error: string | null;
   options: RouteOption[];
   selectedIndex: number;
   onSelectOption: (index: number) => void;
-  onSearch: (request: RouteSearchRequest) => void;
   onSheetRest: (height: number) => void;
 };
 
 export function RouteSearchPanel({
   ready = true,
+  form,
   status,
   error,
   options,
   selectedIndex,
   onSelectOption,
-  onSearch,
   onSheetRest,
 }: RouteSearchPanelProps) {
   const {
@@ -39,7 +40,6 @@ export function RouteSearchPanel({
     setExpanded,
     showSummary,
     edit,
-    form,
     selectOption,
     sheet,
     containerRef,
@@ -48,7 +48,6 @@ export function RouteSearchPanel({
   } = useRouteSearchPanel({
     ready,
     status,
-    onSearch,
     onSelectOption,
     onSheetRest,
   });
@@ -115,9 +114,9 @@ export function RouteSearchPanel({
 
           {showSummary ? (
             <SearchSummary
-              origin={form.origin}
-              destination={form.destination}
-              departure={form.departure}
+              origin={form.query.origin}
+              destination={form.query.destination}
+              departure={form.query.departure}
               onEdit={edit}
             />
           ) : (

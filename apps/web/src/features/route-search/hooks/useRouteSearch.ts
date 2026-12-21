@@ -37,5 +37,12 @@ export function useRouteSearch() {
     }
   }, []);
 
-  return { status, result, error, search };
+  const reset = useCallback(() => {
+    inFlight.current?.abort();
+    setStatus("idle");
+    setResult(null);
+    setError(null);
+  }, []);
+
+  return { status, result, error, search, reset };
 }

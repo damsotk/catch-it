@@ -3,13 +3,14 @@ import { CollapsibleRow } from "./CollapsibleRow";
 import { ArrowGlyph, ClockGlyph, PinGlyph } from "@/components/ui/icons";
 import { RouteInputRow, RouteSubmitRow } from "./RouteInputRow";
 import { StopInput } from "./StopInput";
-import type { useRouteSearchForm } from "../hooks/useRouteSearchForm";
+import { SwapButton } from "./SwapButton";
+import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
 
 const PLACE_INPUT_CLASS =
   "w-full bg-transparent text-base placeholder:text-neutral-400 outline-none md:text-sm";
 
 type RouteSearchFormProps = {
-  form: ReturnType<typeof useRouteSearchForm>;
+  form: RouteSearchFormState;
   expanded: boolean;
   searching: boolean;
 };
@@ -27,43 +28,49 @@ export function RouteSearchForm({
         ref={cardRef}
         className="mx-4 shrink-0 md:mx-5 md:mt-1 overflow-hidden rounded-2xl bg-[#1f2423]"
       >
-        <CollapsibleRow expanded={expanded} order={1}>
-          <StopInput
-            icon={<ArrowGlyph />}
-            tone="blue"
-            isFirst
-            placeholder="From"
-            stopIndex={form.stopIndex}
-            invalid={form.originInvalid}
-            value={form.origin}
-            onChange={form.setOrigin}
-            onSubmit={form.submit}
-            cardRef={cardRef}
-            className={PLACE_INPUT_CLASS}
-          />
-        </CollapsibleRow>
+        <div className="relative">
+          <CollapsibleRow expanded={expanded} order={1}>
+            <StopInput
+              icon={<ArrowGlyph />}
+              tone="blue"
+              isFirst
+              placeholder="From"
+              stopIndex={form.stopIndex}
+              invalid={form.originInvalid}
+              value={form.query.origin}
+              onChange={form.setOrigin}
+              onClear={() => form.clear("origin")}
+              onSubmit={form.submit}
+              cardRef={cardRef}
+              className={PLACE_INPUT_CLASS}
+            />
+          </CollapsibleRow>
 
-        <CollapsibleRow expanded={expanded} order={2}>
-          <StopInput
-            icon={<PinGlyph />}
-            tone="gray"
-            placeholder="To"
-            stopIndex={form.stopIndex}
-            invalid={form.destinationInvalid}
-            value={form.destination}
-            onChange={form.setDestination}
-            onSubmit={form.submit}
-            cardRef={cardRef}
-            className={PLACE_INPUT_CLASS}
-          />
-        </CollapsibleRow>
+          <CollapsibleRow expanded={expanded} order={2}>
+            <StopInput
+              icon={<PinGlyph />}
+              tone="gray"
+              placeholder="To"
+              stopIndex={form.stopIndex}
+              invalid={form.destinationInvalid}
+              value={form.query.destination}
+              onChange={form.setDestination}
+              onClear={() => form.clear("destination")}
+              onSubmit={form.submit}
+              cardRef={cardRef}
+              className={PLACE_INPUT_CLASS}
+            />
+          </CollapsibleRow>
+
+          {expanded && <SwapButton onClick={form.swap} />}
+        </div>
 
         <CollapsibleRow expanded={expanded} order={3}>
           <RouteInputRow icon={<ClockGlyph />} tone="gray">
             <span className="text-sm text-neutral-100">Depart</span>
             <input
               type="time"
-              value={form.departure}
+              value={form.query.departure}
               onChange={(event) => form.setDeparture(event.target.value)}
               onKeyDown={form.submitOnEnter}
               className="bg-transparent text-base text-neutral-100 outline-none md:text-sm [color-scheme:dark]"

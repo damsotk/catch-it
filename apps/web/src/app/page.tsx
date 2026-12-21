@@ -6,6 +6,7 @@ import {
   RouteLayer,
   RouteSearchPanel,
   useRouteSearch,
+  useRouteSearchForm,
   useSelectedRouteOption,
 } from "@/features/route-search";
 import { StopsLayer } from "@/features/stops";
@@ -15,7 +16,12 @@ const NO_OPTIONS: never[] = [];
 export default function Home() {
   const [mapLoaded, setMapLoaded] = useState(false);
   const [sheetHeight, setSheetHeight] = useState(0);
-  const { status, result, error, search } = useRouteSearch();
+  const { status, result, error, search, reset } = useRouteSearch();
+  const form = useRouteSearchForm({
+    hasResults: result !== null,
+    onSearch: search,
+    onReset: reset,
+  });
   const options = result?.options ?? NO_OPTIONS;
   const { selectedOption, selectedIndex, selectOption } =
     useSelectedRouteOption(options);
@@ -34,12 +40,12 @@ export default function Home() {
 
       <RouteSearchPanel
         ready={mapLoaded}
+        form={form}
         status={status}
         error={error}
         options={options}
         selectedIndex={selectedIndex}
         onSelectOption={selectOption}
-        onSearch={search}
         onSheetRest={setSheetHeight}
       />
     </main>

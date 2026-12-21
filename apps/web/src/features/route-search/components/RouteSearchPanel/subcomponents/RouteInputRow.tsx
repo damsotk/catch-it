@@ -22,6 +22,7 @@ type RouteInputRowProps = {
   icon: ReactNode;
   tone: "blue" | "gray";
   isFirst?: boolean;
+  className?: string;
   children: ReactNode;
 };
 
@@ -29,10 +30,11 @@ export function RouteInputRow({
   icon,
   tone,
   isFirst,
+  className = "",
   children,
 }: RouteInputRowProps) {
   return (
-    <div className="relative flex items-center gap-3 px-4">
+    <div className={`relative flex items-center gap-3 px-4 ${className}`}>
       <span
         aria-hidden
         className={`pointer-events-none absolute left-[30px] bottom-0 w-px bg-white/10 ${

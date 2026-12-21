@@ -1,15 +1,12 @@
 import { useRef, useState, type FocusEvent } from "react";
-import type { RouteSearchRequest } from "@catch-it/core";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useBottomSheet } from "./useBottomSheet";
 import { usePanelReveal } from "./usePanelReveal";
-import { useRouteSearchForm } from "./useRouteSearchForm";
 
 type UseRouteSearchPanelOptions = {
   ready: boolean;
   status: RouteSearchStatus;
-  onSearch: (request: RouteSearchRequest) => void;
   onSelectOption: (index: number) => void;
   onSheetRest: (height: number) => void;
 };
@@ -19,13 +16,13 @@ type UseRouteSearchPanelOptions = {
 export function useRouteSearchPanel({
   ready,
   status,
-  onSearch,
   onSelectOption,
   onSheetRest,
 }: UseRouteSearchPanelOptions) {
   const isPhone = useMediaQuery(PHONE_QUERY);
   const { expanded, setExpanded } = usePanelReveal(ready);
   const [editing, setEditing] = useState(true);
+  const [seenStatus, setSeenStatus] = useState(status);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
@@ -36,15 +33,15 @@ export function useRouteSearchPanel({
     onRest: onSheetRest,
   });
 
-  const form = useRouteSearchForm((request) => {
-    // Puts the on-screen keyboard away.
-    if (document.activeElement instanceof HTMLElement) {
-      document.activeElement.blur();
+  // Every search makes room for its results, whichever control started it.
+  if (status !== seenStatus) {
+    setSeenStatus(status);
+    if (status === "loading") {
+      setEditing(false);
+      setExpanded(true);
+      sheet.setSnap("half");
     }
-    setEditing(false);
-    sheet.setSnap("half");
-    onSearch(request);
-  });
+  }
 
   const selectOption = (index: number) => {
     onSelectOption(index);
@@ -60,9 +57,9 @@ export function useRouteSearchPanel({
   return {
     expanded: isPhone || expanded,
     setExpanded,
-    showSummary: isPhone && !editing && status !== "error",
+    showSummary:
+      isPhone && !editing && (status === "loading" || status === "success"),
     edit: () => setEditing(true),
-    form,
     selectOption,
     sheet,
     containerRef,

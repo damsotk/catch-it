@@ -1,0 +1,107 @@
+import { useMemo, useState, type KeyboardEvent } from "react";
+import type { RouteSearchRequest } from "@catch-it/core";
+import { buildStopNameIndex, findStopName, useStops } from "@/features/stops";
+
+export type RouteQuery = {
+  origin: string;
+  destination: string;
+  departure: string;
+};
+
+export type PlaceField = "origin" | "destination";
+
+const EMPTY_QUERY: RouteQuery = { origin: "", destination: "", departure: "" };
+
+type UseRouteSearchFormOptions = {
+  // Whether the form currently has results that a change should refresh.
+  hasResults: boolean;
+  onSearch: (request: RouteSearchRequest) => void;
+  onReset: () => void;
+};
+
+export function useRouteSearchForm({
+  hasResults,
+  onSearch,
+  onReset,
+}: UseRouteSearchFormOptions) {
+  const stopsData = useStops();
+  const stopIndex = useMemo(() => buildStopNameIndex(stopsData), [stopsData]);
+
+  const [query, setQuery] = useState(EMPTY_QUERY);
+  const [rejected, setRejected] = useState(false);
+
+  // Until the stop list has loaded there is nothing to check against; the
+  // server only accepts exact names anyway.
+  const resolvePlace = (value: string) =>
+    stopIndex.length > 0 ? findStopName(stopIndex, value) : value.trim();
+
+  const run = (next: RouteQuery) => {
+    const origin = resolvePlace(next.origin);
+    const destination = resolvePlace(next.destination);
+
+    if (!origin || !destination) {
+      setQuery(next);
+      setRejected(true);
+      return;
+    }
+
+    // Puts the on-screen keyboard away.
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    setQuery({ ...next, origin, destination });
+    setRejected(false);
+    onSearch({
+      origin,
+      destination,
+      ...(next.departure ? { time: next.departure } : {}),
+    });
+  };
+
+  const canSubmit =
+    query.origin.trim() !== "" && query.destination.trim() !== "";
+
+  const submit = () => {
+    if (canSubmit) run(query);
+  };
+
+  const submitOnEnter = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    submit();
+  };
+
+  const swap = () => {
+    const next = {
+      ...query,
+      origin: query.destination,
+      destination: query.origin,
+    };
+    if (hasResults) run(next);
+    else setQuery(next);
+  };
+
+  const clear = (field: PlaceField) => {
+    setQuery({ ...query, [field]: "" });
+    onReset();
+  };
+
+  return {
+    stopIndex,
+    query,
+    setOrigin: (origin: string) => setQuery({ ...query, origin }),
+    setDestination: (destination: string) =>
+      setQuery({ ...query, destination }),
+    setDeparture: (departure: string) => setQuery({ ...query, departure }),
+    originInvalid: rejected && !resolvePlace(query.origin),
+    destinationInvalid: rejected && !resolvePlace(query.destination),
+    canSubmit,
+    submit,
+    submitOnEnter,
+    swap,
+    clear,
+  };
+}
+
+export type RouteSearchFormState = ReturnType<typeof useRouteSearchForm>;
