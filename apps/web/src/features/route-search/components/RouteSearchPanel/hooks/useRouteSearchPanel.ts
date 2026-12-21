@@ -11,7 +11,6 @@ type UseRouteSearchPanelOptions = {
   status: RouteSearchStatus;
   query: RouteQuery;
   picking: boolean;
-  onSelectOption: (index: number) => void;
   onSheetRest: (height: number) => void;
 };
 
@@ -22,7 +21,6 @@ export function useRouteSearchPanel({
   status,
   query,
   picking,
-  onSelectOption,
   onSheetRest,
 }: UseRouteSearchPanelOptions) {
   const isPhone = useMediaQuery(PHONE_QUERY);
@@ -68,12 +66,6 @@ export function useRouteSearchPanel({
     if (status === "idle") sheet.setSnap("half");
   }
 
-  const selectOption = (index: number) => {
-    onSelectOption(index);
-    // The full sheet covers the map with the route just picked.
-    if (sheet.snap === "full") sheet.setSnap("half");
-  };
-
   // Leaves room for the suggestions above the on-screen keyboard.
   const onHeadFocus = (event: FocusEvent<HTMLElement>) => {
     if (event.target.role === "combobox") sheet.setSnap("full");
@@ -85,7 +77,6 @@ export function useRouteSearchPanel({
     showSummary:
       isPhone && !editing && (status === "loading" || status === "success"),
     edit: () => setEditing(true),
-    selectOption,
     sheet,
     sheetHidden: isPhone && picking,
     containerRef,

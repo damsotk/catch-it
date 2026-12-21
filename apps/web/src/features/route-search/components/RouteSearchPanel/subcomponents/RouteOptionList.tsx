@@ -1,5 +1,6 @@
 import type { RouteOption, RouteSearchResult } from "@catch-it/core";
 import { formatDuration } from "@/lib/format";
+import { useExpandedOption } from "../hooks/useExpandedOption";
 import { useSecondsSince } from "../hooks/useSecondsSince";
 import { useVisibleOptions } from "../hooks/useVisibleOptions";
 import { RouteOptionCard } from "./RouteOptionCard";
@@ -21,6 +22,7 @@ export function RouteOptionList({
 }: RouteOptionListProps) {
   const nowSec = useSecondsSince(date);
   const { visible, hidden, showMore } = useVisibleOptions(options);
+  const { expandedIndex, expandedRef, toggle } = useExpandedOption(options);
   const hiddenFastest = hidden.find((option) => option.isFastest);
 
   return (
@@ -32,7 +34,12 @@ export function RouteOptionList({
           date={date}
           nowSec={nowSec}
           selected={index === selectedIndex}
-          onSelect={() => onSelect(index)}
+          expanded={index === expandedIndex}
+          cardRef={index === expandedIndex ? expandedRef : undefined}
+          onToggle={() => {
+            onSelect(index);
+            toggle(index);
+          }}
         />
       ))}
       {hidden.length > 0 && (

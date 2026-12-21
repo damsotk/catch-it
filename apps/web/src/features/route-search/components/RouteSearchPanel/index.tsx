@@ -49,7 +49,6 @@ export function RouteSearchPanel({
     setExpanded,
     showSummary,
     edit,
-    selectOption,
     sheet,
     sheetHidden,
     containerRef,
@@ -60,7 +59,6 @@ export function RouteSearchPanel({
     status,
     query: form.query,
     picking: form.picking !== null,
-    onSelectOption,
     onSheetRest,
   });
 
@@ -171,7 +169,7 @@ export function RouteSearchPanel({
                 <RouteOptionList
                   found={found}
                   selectedIndex={selectedIndex}
-                  onSelect={selectOption}
+                  onSelect={onSelectOption}
                 />
               </>
             )}

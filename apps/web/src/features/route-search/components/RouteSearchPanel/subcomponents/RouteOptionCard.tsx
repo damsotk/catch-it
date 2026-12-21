@@ -1,15 +1,19 @@
+import type { Ref } from "react";
 import type { RouteOption } from "@catch-it/core";
 import { describeDeparture } from "@/features/route-search/utils/departure";
 import { toJourneySteps } from "@/features/route-search/utils/journeySteps";
 import { formatDuration } from "@/lib/format";
 import { JourneyLines } from "./JourneyLines";
+import { JourneyPlan } from "./JourneyPlan";
 
 type RouteOptionCardProps = {
   option: RouteOption;
   date: string;
   nowSec: number;
   selected: boolean;
-  onSelect: () => void;
+  expanded: boolean;
+  cardRef?: Ref<HTMLDivElement>;
+  onToggle: () => void;
 };
 
 export function RouteOptionCard({
@@ -17,13 +21,16 @@ export function RouteOptionCard({
   date,
   nowSec,
   selected,
-  onSelect,
+  expanded,
+  cardRef,
+  onToggle,
 }: RouteOptionCardProps) {
   const steps = toJourneySteps(option.legs);
   const { title, detail, departed } = describeDeparture(option, date, nowSec);
 
   return (
     <div
+      ref={cardRef}
       className={`animate-fade-in rounded-2xl transition-colors duration-200 ${
         selected
           ? "bg-[#2b3230] ring-1 ring-white/15"
@@ -32,8 +39,9 @@ export function RouteOptionCard({
     >
       <button
         type="button"
-        onClick={onSelect}
+        onClick={onToggle}
         aria-current={selected}
+        aria-expanded={expanded}
         className={`block w-full cursor-pointer px-4 py-3 text-left ${departed ? "opacity-50" : ""}`}
       >
         <span className="flex items-baseline justify-between gap-2">
@@ -58,6 +66,7 @@ export function RouteOptionCard({
           </span>
         </span>
       </button>
+      {expanded && <JourneyPlan steps={steps} />}
     </div>
   );
 }
