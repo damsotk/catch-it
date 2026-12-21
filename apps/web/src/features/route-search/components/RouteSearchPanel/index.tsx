@@ -10,8 +10,9 @@ import { isSameRoute } from "@/features/route-search/utils/savedRoutes";
 import { toConnectionUrl } from "@/features/route-search/utils/routeUrl";
 import { ResultsToolbar } from "./subcomponents/ResultsToolbar";
 import { SavedRoutes } from "./subcomponents/SavedRoutes";
+import { CollapsedSummary } from "./subcomponents/CollapsedSummary";
 import { CollapsibleRow } from "./subcomponents/CollapsibleRow";
-import { ChevronDownGlyph, ChevronUpGlyph } from "@/components/ui/icons";
+import { ChevronDownGlyph } from "@/components/ui/icons";
 import { RouteOptionList } from "./subcomponents/RouteOptionList";
 import { RouteOptionSkeletons } from "./subcomponents/RouteOptionSkeletons";
 import { RouteSearchForm } from "./subcomponents/RouteSearchForm";
@@ -79,18 +80,10 @@ export function RouteSearchPanel({
             ? ""
             : "max-md:transition-[height,translate] max-md:duration-300 max-md:ease-out"
         } ${sheetHidden ? "max-md:translate-y-full" : ""} ${
-          expanded ? "md:top-[30px]" : "cursor-pointer md:top-[calc(100%-66px)]"
+          expanded ? "md:top-[30px]" : "cursor-pointer md:top-[calc(100%-82px)]"
         }`}
       >
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-1 flex h-9 items-center justify-center transition-opacity duration-200 ease-out max-md:hidden"
-          style={{
-            opacity: expanded ? 0 : 1,
-            transitionDelay: expanded ? "0ms" : "400ms",
-          }}
-        >
-          <ChevronUpGlyph />
-        </div>
+        <CollapsedSummary route={found} visible={!expanded} />
 
         <div
           ref={headRef}
