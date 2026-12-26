@@ -3,7 +3,7 @@ import { useEffect, useState, type PointerEvent } from "react";
 export type SheetSnap = "search" | "half" | "full";
 
 const SNAPS: SheetSnap[] = ["search", "half", "full"];
-const TOP_GAP_PX = 12;
+const TOP_GAP_PX = 64;
 const DRAG_THRESHOLD_PX = 6;
 const FLICK_MS = 180;
 

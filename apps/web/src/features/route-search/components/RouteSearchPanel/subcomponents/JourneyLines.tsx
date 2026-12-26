@@ -4,8 +4,10 @@ import { ArrowRightGlyph, WalkGlyph } from "@/components/ui/icons";
 import type { JourneyStep } from "@/features/route-search/utils/journeySteps";
 import { routeColor } from "@/features/route-search/utils/routeColor";
 import { formatDuration } from "@/lib/format";
+import { useLanguage } from "@/lib/useLanguage";
 
 export function JourneyLines({ steps }: { steps: JourneyStep[] }) {
+  const { t } = useLanguage();
   const parts = steps.filter((step) => step.kind !== "change");
 
   return (
@@ -26,8 +28,8 @@ export function JourneyLines({ steps }: { steps: JourneyStep[] }) {
           ) : (
             <span className="flex items-center text-xs text-neutral-400">
               <WalkGlyph />
-              <span className="sr-only">Walk </span>
-              {formatDuration(Math.max(60, step.durationSec))}
+              <span className="sr-only">{t.walk} </span>
+              {formatDuration(Math.max(60, step.durationSec), t)}
             </span>
           )}
         </Fragment>

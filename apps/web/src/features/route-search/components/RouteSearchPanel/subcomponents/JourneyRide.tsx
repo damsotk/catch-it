@@ -5,14 +5,16 @@ import { ChevronDownGlyph } from "@/components/ui/icons";
 import { routeColor } from "@/features/route-search/utils/routeColor";
 import { formatClock, formatDuration } from "@/lib/format";
 import { JourneyRow } from "./JourneyRow";
+import { useLanguage } from "@/lib/useLanguage";
 
 export function JourneyRide({ leg }: { leg: RouteLeg }) {
+  const { t } = useLanguage();
   const [showStops, setShowStops] = useState(false);
 
   const color = routeColor(leg);
   const passed = leg.stops.slice(1, -1);
   const stopCount = leg.stops.length - 1;
-  const summary = `${stopCount === 1 ? "1 stop" : `${stopCount} stops`} · ${formatDuration(leg.alightTime - leg.boardTime)}`;
+  const summary = `${t.stops(stopCount)} · ${formatDuration(leg.alightTime - leg.boardTime, t)}`;
 
   return (
     <>
@@ -31,7 +33,7 @@ export function JourneyRide({ leg }: { leg: RouteLeg }) {
             color={color}
             className="min-w-8 shrink-0 text-center text-[11px]"
           />
-          {leg.headsign && <span>towards {leg.headsign}</span>}
+          {leg.headsign && <span>{t.towards(leg.headsign)}</span>}
         </span>
         {passed.length === 0 ? (
           <span className="block py-2 text-xs text-neutral-400">{summary}</span>
@@ -60,7 +62,7 @@ export function JourneyRide({ leg }: { leg: RouteLeg }) {
       </JourneyRow>
       <JourneyRow time={formatClock(leg.alightTime)} dot color={color}>
         <span className="block text-sm text-neutral-100">
-          <span className="text-neutral-400">Get off at </span>
+          <span className="text-neutral-400">{t.getOffAt} </span>
           <span className="font-semibold">{leg.stops[stopCount].name}</span>
         </span>
       </JourneyRow>

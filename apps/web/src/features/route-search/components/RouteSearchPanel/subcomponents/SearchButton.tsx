@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/useLanguage";
+
 type SearchButtonProps = {
   searching: boolean;
   disabled: boolean;
@@ -11,6 +13,7 @@ export function SearchButton({
   quiet,
   onClick,
 }: SearchButtonProps) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
@@ -22,7 +25,7 @@ export function SearchButton({
           : "bg-[#2ed058] text-[#0b0d12] hover:bg-[#3fe06c]"
       }`}
     >
-      {searching ? "Searching…" : "Find a route"}
+      {searching ? t.searching : t.findRoute}
     </button>
   );
 }

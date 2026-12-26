@@ -1,3 +1,5 @@
+import type { Messages } from "./i18n";
+
 export type Coordinates = {
   lat: number;
   lon: number;
@@ -49,3 +51,9 @@ export type RouteSearchResult = {
   departureTimeSec: number;
   options: RouteOption[];
 };
+
+export type RouteSearchProblem =
+  | { code: keyof Messages["problems"] }
+  | { code: "unknownStop"; name: string }
+  | { code: "walkInstead"; minutes: number }
+  | { code: "noConnection"; origin: string; destination: string };

@@ -6,6 +6,7 @@ import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useBottomSheet } from "./useBottomSheet";
 import { useElementHeight } from "./useElementHeight";
 import { usePanelReveal } from "./usePanelReveal";
+import { useSettings } from "./useSettings";
 
 type UseRouteSearchPanelOptions = {
   ready: boolean;
@@ -41,13 +42,21 @@ export function useRouteSearchPanel({
     onRest: onSheetRest,
   });
 
+  const settings = useSettings({
+    snap: sheet.snap,
+    setSnap: sheet.setSnap,
+    onOpen: () => setExpanded(true),
+  });
+
   if (query !== seenQuery) {
     setSeenQuery(query);
+    settings.dismiss();
     setExpanded(true);
   }
 
   if (picking !== seenPicking) {
     setSeenPicking(picking);
+    settings.dismiss();
     setEditing(status !== "success");
     sheet.setSnap(status === "success" ? "half" : "search");
   }
@@ -75,6 +84,7 @@ export function useRouteSearchPanel({
       isPhone && !editing && (status === "loading" || status === "success"),
     edit: () => setEditing(true),
     sheet,
+    settings,
     sheetHidden: isPhone && picking,
     containerRef,
     headRef,

@@ -1,10 +1,8 @@
-export function formatDuration(sec: number) {
-  const totalMin = Math.round(sec / 60);
-  if (totalMin < 60) return `${totalMin} min`;
+import type { Messages } from "@catch-it/core";
 
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+export function formatDuration(sec: number, t: Messages) {
+  const totalMin = Math.round(sec / 60);
+  return t.duration(Math.floor(totalMin / 60), totalMin % 60);
 }
 
 export function formatClock(sec: number) {

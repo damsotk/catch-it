@@ -5,6 +5,7 @@ import { toJourneySteps } from "@/features/route-search/utils/journeySteps";
 import { formatDuration } from "@/lib/format";
 import { JourneyLines } from "./JourneyLines";
 import { JourneyPlan } from "./JourneyPlan";
+import { useLanguage } from "@/lib/useLanguage";
 
 type RouteOptionCardProps = {
   option: RouteOption;
@@ -25,12 +26,14 @@ export function RouteOptionCard({
   cardRef,
   onToggle,
 }: RouteOptionCardProps) {
+  const { t } = useLanguage();
   const steps = toJourneySteps(option.legs);
   const { title, seconds, detail, departed } = describeDeparture(
     option,
     date,
     nowSec,
     selected,
+    t,
   );
 
   return (
@@ -66,8 +69,8 @@ export function RouteOptionCard({
                 : "text-neutral-300"
             }`}
           >
-            {option.isFastest && "Fastest · "}
-            {formatDuration(option.durationSec)}
+            {option.isFastest && `${t.fastest} · `}
+            {formatDuration(option.durationSec, t)}
           </span>
         </span>
         <span className="mt-1.5 flex items-center justify-between gap-3">

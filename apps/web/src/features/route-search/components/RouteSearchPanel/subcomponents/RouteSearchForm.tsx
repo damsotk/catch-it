@@ -6,6 +6,7 @@ import { StopInput } from "./StopInput";
 import { SwapButton } from "./SwapButton";
 import { TimeRow } from "./TimeRow";
 import type { RouteSearchFormState } from "@/features/route-search/hooks/useRouteSearchForm";
+import { useLanguage } from "@/lib/useLanguage";
 
 type RouteSearchFormProps = {
   form: RouteSearchFormState;
@@ -18,6 +19,7 @@ export function RouteSearchForm({
   expanded,
   searching,
 }: RouteSearchFormProps) {
+  const { t } = useLanguage();
   const cardRef = useRef<HTMLDivElement>(null);
 
   return (
@@ -32,7 +34,7 @@ export function RouteSearchForm({
               icon={<ArrowGlyph />}
               tone="blue"
               isFirst
-              placeholder="From"
+              placeholder={t.from}
               form={form}
               field="origin"
               cardRef={cardRef}
@@ -43,7 +45,7 @@ export function RouteSearchForm({
             <StopInput
               icon={<PinGlyph />}
               tone="gray"
-              placeholder="To"
+              placeholder={t.to}
               form={form}
               field="destination"
               cardRef={cardRef}
@@ -84,7 +86,7 @@ export function RouteSearchForm({
             role="alert"
             className="mx-4 mt-3 shrink-0 rounded-2xl bg-[#2a1f21] px-4 py-3 text-xs text-[#ff8a80] md:mx-5"
           >
-            Choose a stop from the list, so we know exactly where you mean.
+            {t.chooseFromList}
           </p>
         )}
     </>

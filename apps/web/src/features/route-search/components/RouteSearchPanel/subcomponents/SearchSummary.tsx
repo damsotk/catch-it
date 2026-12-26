@@ -1,4 +1,5 @@
 import { ArrowRightGlyph } from "@/components/ui/icons";
+import { useLanguage } from "@/lib/useLanguage";
 
 type SearchSummaryProps = {
   origin: string;
@@ -13,11 +14,12 @@ export function SearchSummary({
   time,
   onEdit,
 }: SearchSummaryProps) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={onEdit}
-      aria-label={`Edit search: ${origin} to ${destination}, ${time}`}
+      aria-label={t.editSearch(origin, destination, time)}
       className="mx-4 flex min-h-12 min-w-0 items-center gap-2 rounded-2xl bg-[#1f2423] px-4 text-left text-base font-semibold text-neutral-100"
     >
       <span className="truncate">{origin}</span>

@@ -1,24 +1,37 @@
-import type { Coordinates } from "@catch-it/core";
+import type { Coordinates, Messages } from "@catch-it/core";
 
 const MAX_AGE_MS = 60_000;
 const TIMEOUT_MS = 15_000;
 
-function explain(error: GeolocationPositionError) {
-  return error.code === error.PERMISSION_DENIED
-    ? "Location access is blocked. Allow it in the browser settings or choose a stop."
-    : "Your location could not be found. Try again or choose a stop.";
+type LocateProblem = Extract<keyof Messages["problems"], `location${string}`>;
+
+export class LocateError extends Error {
+  readonly problem: { code: LocateProblem };
+
+  constructor(code: LocateProblem) {
+    super(code);
+    this.name = "LocateError";
+    this.problem = { code };
+  }
 }
 
 export function locate(): Promise<Coordinates> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
-      reject(new Error("This browser cannot share your location."));
+      reject(new LocateError("locationUnsupported"));
       return;
     }
 
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => resolve({ lat: coords.latitude, lon: coords.longitude }),
-      (error) => reject(new Error(explain(error))),
+      (error) =>
+        reject(
+          new LocateError(
+            error.code === error.PERMISSION_DENIED
+              ? "locationBlocked"
+              : "locationNotFound",
+          ),
+        ),
       { enableHighAccuracy: true, maximumAge: MAX_AGE_MS, timeout: TIMEOUT_MS },
     );
   });

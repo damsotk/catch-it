@@ -1,6 +1,7 @@
 import { Marker } from "react-map-gl/maplibre";
 import { LineBadge } from "@/components/ui/LineBadge";
 import type { Boarding, Position } from "../utils/routeGeometry";
+import { useLanguage } from "@/lib/useLanguage";
 
 export function BoardingMarker({ boarding }: { boarding: Boarding }) {
   return (
@@ -20,6 +21,7 @@ type EntranceMarkerProps = {
 };
 
 export function EntranceMarker({ position, color }: EntranceMarkerProps) {
+  const { t } = useLanguage();
   return (
     <Marker longitude={position[0]} latitude={position[1]}>
       <span
@@ -29,7 +31,7 @@ export function EntranceMarker({ position, color }: EntranceMarkerProps) {
         <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/25 text-[10px]">
           M
         </span>
-        Metro entrance
+        {t.metroEntrance}
       </span>
     </Marker>
   );

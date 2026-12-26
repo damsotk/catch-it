@@ -1,16 +1,21 @@
 import type { ReactNode } from "react";
 import { ArrowGlyph, MapGlyph, StarGlyph } from "@/components/ui/icons";
-import { MY_LOCATION } from "@/features/route-search/utils/myLocation";
 import type { PlaceAction } from "@/features/route-search/hooks/useRouteSearchForm";
+import { useLanguage } from "@/lib/useLanguage";
 
-const ACTIONS: Record<PlaceAction, { icon: ReactNode; label: string }> = {
-  location: { icon: <ArrowGlyph />, label: MY_LOCATION },
-  map: { icon: <MapGlyph />, label: "Find on map" },
-  saved: { icon: <StarGlyph filled />, label: "Saved routes" },
+const ICONS: Record<PlaceAction, ReactNode> = {
+  location: <ArrowGlyph />,
+  map: <MapGlyph />,
+  saved: <StarGlyph filled />,
 };
 
 export function PlaceActionContent({ action }: { action: PlaceAction }) {
-  const { icon, label } = ACTIONS[action];
+  const { t } = useLanguage();
+  const labels: Record<PlaceAction, string> = {
+    location: t.myLocation,
+    map: t.findOnMap,
+    saved: t.savedRoutes,
+  };
 
   return (
     <>
@@ -19,10 +24,10 @@ export function PlaceActionContent({ action }: { action: PlaceAction }) {
           action === "location" ? "bg-[#0a84ff]" : "bg-[#3a3f41]"
         }`}
       >
-        {icon}
+        {ICONS[action]}
       </span>
       <span className="-ml-0.5 text-sm font-semibold text-neutral-100">
-        {label}
+        {labels[action]}
       </span>
     </>
   );

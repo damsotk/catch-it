@@ -13,14 +13,16 @@ import {
   useSelectedRouteOption,
 } from "@/features/route-search";
 import { StopsLayer } from "@/features/stops";
+import { useDocumentLanguage } from "@/lib/useLanguage";
 
 const NO_OPTIONS: never[] = [];
 
 export default function Home() {
+  useDocumentLanguage();
   const [mapLoaded, setMapLoaded] = useState(false);
   const [sheetHeight, setSheetHeight] = useState(0);
   const savedRoutes = useSavedRoutes();
-  const { status, result, error, search, reset } = useRouteSearch(
+  const { status, result, problem, search, reset } = useRouteSearch(
     savedRoutes.remember,
   );
   const form = useRouteSearchForm({
@@ -65,7 +67,7 @@ export default function Home() {
         form={form}
         savedRoutes={savedRoutes}
         status={status}
-        error={error}
+        problem={problem}
         found={result}
         options={options}
         selectedIndex={selectedIndex}

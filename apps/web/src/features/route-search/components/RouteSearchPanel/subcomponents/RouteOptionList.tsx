@@ -4,6 +4,7 @@ import { useExpandedOption } from "../hooks/useExpandedOption";
 import { useSecondsSince } from "../hooks/useSecondsSince";
 import { useVisibleOptions } from "../hooks/useVisibleOptions";
 import { RouteOptionCard } from "./RouteOptionCard";
+import { useLanguage } from "@/lib/useLanguage";
 
 type RouteOptionListProps = {
   found: RouteSearchResult;
@@ -19,6 +20,7 @@ export function RouteOptionList({
   selectedIndex,
   onSelect,
 }: RouteOptionListProps) {
+  const { t } = useLanguage();
   const nowSec = useSecondsSince(date);
   const { visible, hidden, showMore } = useVisibleOptions(options);
   const { expandedIndex, expandedRef, toggle } = useExpandedOption(options);
@@ -47,11 +49,12 @@ export function RouteOptionList({
           onClick={showMore}
           className="min-h-11 w-full cursor-pointer rounded-2xl text-sm font-semibold text-neutral-300 transition-colors hover:bg-white/5"
         >
-          {isLatestFirst(options) ? "Show earlier" : "Show later"}
+          {isLatestFirst(options) ? t.showEarlier : t.showLater}
           {hiddenFastest && (
             <span className="font-normal text-[#2ed058]">
               {" "}
-              · fastest {formatDuration(hiddenFastest.durationSec)}
+              · {t.fastest.toLowerCase()}{" "}
+              {formatDuration(hiddenFastest.durationSec, t)}
             </span>
           )}
         </button>

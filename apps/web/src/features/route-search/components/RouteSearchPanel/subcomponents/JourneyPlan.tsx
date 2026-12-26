@@ -4,6 +4,7 @@ import { isMyLocation } from "@/features/route-search/utils/myLocation";
 import { formatClock, formatDuration } from "@/lib/format";
 import { JourneyRide } from "./JourneyRide";
 import { JourneyRow } from "./JourneyRow";
+import { useLanguage } from "@/lib/useLanguage";
 
 const Note = ({ children }: { children: ReactNode }) => (
   <JourneyRow line="dotted">
@@ -12,14 +13,16 @@ const Note = ({ children }: { children: ReactNode }) => (
 );
 
 function JourneyStepRows({ step }: { step: JourneyStep }) {
+  const { t } = useLanguage();
+
   if (step.kind === "ride") return <JourneyRide leg={step.leg} />;
 
-  const duration = formatDuration(Math.max(60, step.durationSec));
+  const duration = formatDuration(Math.max(60, step.durationSec), t);
 
   if (step.kind === "change") {
     return (
       <Note>
-        {step.to ? `Walk to ${step.to}` : "Change here"} · {duration}
+        {step.to ? t.walkTo(step.to) : t.changeHere} · {duration}
       </Note>
     );
   }
@@ -27,7 +30,7 @@ function JourneyStepRows({ step }: { step: JourneyStep }) {
   return (
     <JourneyRow time={formatClock(step.startTime)} line="dotted" dot>
       <span className="block pb-3 text-sm text-neutral-100">
-        Walk to {isMyLocation(step.to) ? "your location" : step.to}
+        {isMyLocation(step.to) ? t.walkToMyLocation : t.walkTo(step.to)}
         <span className="block text-xs text-neutral-400">{duration}</span>
       </span>
     </JourneyRow>

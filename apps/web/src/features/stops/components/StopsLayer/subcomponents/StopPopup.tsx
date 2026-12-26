@@ -3,6 +3,7 @@ import { LineBadge } from "@/components/ui/LineBadge";
 import { MODE_COLORS } from "@/features/stops/constants/transitModes";
 import type { StopMapItem } from "../utils/stopFeatures";
 import { StopPopupActions, type StopRole } from "./StopPopupActions";
+import { useLanguage } from "@/lib/useLanguage";
 
 const MAX_VISIBLE_LINES = 14;
 
@@ -13,6 +14,7 @@ type StopPopupProps = {
 };
 
 export function StopPopup({ stop, onPick, roles }: StopPopupProps) {
+  const { t } = useLanguage();
   const visibleLines = stop.lines.slice(0, MAX_VISIBLE_LINES);
   const hiddenCount = stop.lines.length - visibleLines.length;
 
@@ -39,8 +41,8 @@ export function StopPopup({ stop, onPick, roles }: StopPopupProps) {
 
         {stop.kind === "entrance" && (
           <div className="mt-0.5 text-xs text-white/60">
-            Metro entrance
-            {stop.accessible && " · step-free"}
+            {t.metroEntrance}
+            {stop.accessible && ` · ${t.stepFree}`}
           </div>
         )}
 

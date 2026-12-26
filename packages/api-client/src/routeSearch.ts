@@ -1,19 +1,18 @@
-import type { RouteSearchRequest, RouteSearchResult } from "@catch-it/core";
+import type {
+  RouteSearchProblem,
+  RouteSearchRequest,
+  RouteSearchResult,
+} from "@catch-it/core";
 
 const ROUTE_SEARCH_PATH = "/api/route-search";
 
-const OFFLINE_MESSAGE =
-  "The server could not be reached. Check your connection and try again.";
-const FAILURE_MESSAGE =
-  "Something went wrong on our side. Try again in a moment.";
-
 export class RouteSearchError extends Error {
-  readonly status: number;
+  readonly problem: RouteSearchProblem;
 
-  constructor(message: string, status: number) {
-    super(message);
+  constructor(problem: RouteSearchProblem) {
+    super(problem.code);
     this.name = "RouteSearchError";
-    this.status = status;
+    this.problem = problem;
   }
 }
 
@@ -33,17 +32,17 @@ export async function searchRoutes(
     signal,
   }).catch((cause) => {
     if (signal?.aborted) throw cause;
-    throw new RouteSearchError(OFFLINE_MESSAGE, 0);
+    throw new RouteSearchError({ code: "offline" });
   });
 
   const payload = await response.json().catch(() => null);
 
   if (!response.ok || !payload) {
-    const message =
-      typeof payload?.error === "string"
+    throw new RouteSearchError(
+      typeof payload?.error?.code === "string"
         ? payload.error
-        : FAILURE_MESSAGE;
-    throw new RouteSearchError(message, response.status);
+        : { code: "failed" },
+    );
   }
 
   return payload as RouteSearchResult;

@@ -8,12 +8,9 @@ import {
   type RouteTimeMode,
 } from "@/features/route-search/utils/routeTime";
 import { RouteInputRow } from "./RouteInputRow";
+import { useLanguage } from "@/lib/useLanguage";
 
-const MODES: { mode: RouteTimeMode; label: string }[] = [
-  { mode: "now", label: "Now" },
-  { mode: "depart", label: "Depart" },
-  { mode: "arrive", label: "Arrive" },
-];
+const MODES: RouteTimeMode[] = ["now", "depart", "arrive"];
 
 const INPUT_CLASS =
   "h-9 min-w-0 flex-1 rounded-xl bg-white/[0.06] px-3 text-base text-neutral-100 outline-none [color-scheme:dark] md:text-sm";
@@ -25,6 +22,7 @@ type TimeRowProps = {
 };
 
 export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
 
   return (
@@ -36,7 +34,7 @@ export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
           aria-expanded={open}
           className="-my-3.5 flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-3.5 text-left text-base text-neutral-100 md:text-sm"
         >
-          <span className="truncate">{describeTime(when)}</span>
+          <span className="truncate">{describeTime(when, t)}</span>
           <span
             className={`shrink-0 text-neutral-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
           >
@@ -49,10 +47,10 @@ export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
         <div className="space-y-2 px-4 pb-3">
           <div
             role="group"
-            aria-label="When to travel"
+            aria-label={t.whenToTravel}
             className="flex rounded-xl bg-white/[0.06] p-0.5"
           >
-            {MODES.map(({ mode, label }) => (
+            {MODES.map((mode) => (
               <button
                 key={mode}
                 type="button"
@@ -67,7 +65,7 @@ export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
                     : "text-neutral-400 hover:text-neutral-100"
                 }`}
               >
-                {label}
+                {t.modes[mode]}
               </button>
             ))}
           </div>
@@ -76,7 +74,7 @@ export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
             <div className="flex gap-2">
               <input
                 type="date"
-                aria-label="Date"
+                aria-label={t.date}
                 value={when.date}
                 {...dateLimits()}
                 onChange={(event) =>
@@ -87,7 +85,7 @@ export function TimeRow({ when, onChange, onKeyDown }: TimeRowProps) {
               />
               <input
                 type="time"
-                aria-label="Time"
+                aria-label={t.time}
                 value={when.time}
                 onChange={(event) =>
                   onChange({ ...when, time: event.target.value })

@@ -1,6 +1,8 @@
 import { ArrowRightGlyph } from "@/components/ui/icons";
+import { placeLabel } from "@/features/route-search/utils/myLocation";
 import type { SavedRoute } from "@/features/route-search/utils/savedRoutes";
 import { FavoriteButton } from "./FavoriteButton";
+import { useLanguage } from "@/lib/useLanguage";
 
 type SavedRoutesProps = {
   routes: SavedRoute[];
@@ -13,12 +15,13 @@ export function SavedRoutes({
   onPick,
   onToggleFavorite,
 }: SavedRoutesProps) {
+  const { t } = useLanguage();
   if (routes.length === 0) return null;
 
   return (
-    <section aria-label="Saved routes">
+    <section aria-label={t.savedRoutes}>
       <h2 className="px-1 pb-1.5 text-xs font-semibold text-neutral-400">
-        Saved routes
+        {t.savedRoutes}
       </h2>
       <ul className="overflow-hidden rounded-2xl bg-[#1f2423]">
         {routes.map((route) => (
@@ -31,11 +34,13 @@ export function SavedRoutes({
               onClick={() => onPick(route)}
               className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 pl-4 text-left text-sm text-neutral-100"
             >
-              <span className="truncate">{route.origin}</span>
+              <span className="truncate">{placeLabel(route.origin, t)}</span>
               <span className="shrink-0 text-neutral-400">
                 <ArrowRightGlyph />
               </span>
-              <span className="truncate">{route.destination}</span>
+              <span className="truncate">
+                {placeLabel(route.destination, t)}
+              </span>
             </button>
             <FavoriteButton
               favorite={route.favorite}

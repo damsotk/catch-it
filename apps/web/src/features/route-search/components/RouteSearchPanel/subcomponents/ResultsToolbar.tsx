@@ -1,5 +1,6 @@
 import { FavoriteButton } from "./FavoriteButton";
 import { ShareButton } from "./ShareButton";
+import { useLanguage } from "@/lib/useLanguage";
 
 type ResultsToolbarProps = {
   count: number;
@@ -14,10 +15,11 @@ export function ResultsToolbar({
   favorite,
   onToggleFavorite,
 }: ResultsToolbarProps) {
+  const { t } = useLanguage();
   return (
     <div className="-my-2 flex items-center justify-between pl-1">
       <span className="text-xs font-semibold text-neutral-400">
-        {count === 1 ? "1 connection" : `${count} connections`}
+        {t.connections(count)}
       </span>
       <div className="flex">
         <ShareButton path={sharePath} />

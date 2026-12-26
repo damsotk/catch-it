@@ -1,3 +1,5 @@
+import type { Messages } from "@catch-it/core";
+
 export function pragueClock() {
   const [date, time] = new Date()
     .toLocaleString("sv-SE", {
@@ -15,12 +17,12 @@ export function addDaysTo(date: string, days: number) {
   return next.toISOString().slice(0, 10);
 }
 
-export function formatDay(date: string) {
+export function formatDay(date: string, t: Messages) {
   const today = pragueClock().date;
-  if (date === today) return "today";
-  if (date === addDaysTo(today, 1)) return "tomorrow";
+  if (date === today) return t.today;
+  if (date === addDaysTo(today, 1)) return t.tomorrow;
 
-  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(t.locale, {
     timeZone: "UTC",
     weekday: "short",
     day: "numeric",

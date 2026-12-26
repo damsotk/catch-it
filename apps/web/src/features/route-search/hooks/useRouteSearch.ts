@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { searchRoutes } from "@catch-it/api-client";
-import type { RouteSearchRequest, RouteSearchResult } from "@catch-it/core";
-import { locate } from "@/lib/locate";
+import { RouteSearchError, searchRoutes } from "@catch-it/api-client";
+import type {
+  RouteSearchProblem,
+  RouteSearchRequest,
+  RouteSearchResult,
+} from "@catch-it/core";
+import { locate, LocateError } from "@/lib/locate";
 import { isMyLocation } from "../utils/myLocation";
 
 export type RouteSearchStatus = "idle" | "loading" | "success" | "error";
@@ -24,7 +28,7 @@ async function withLocation(
 export function useRouteSearch(onFound: (request: RouteSearchRequest) => void) {
   const [status, setStatus] = useState<RouteSearchStatus>("idle");
   const [result, setResult] = useState<RouteSearchResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [problem, setProblem] = useState<RouteSearchProblem | null>(null);
 
   const inFlight = useRef<AbortController | null>(null);
 
@@ -38,7 +42,7 @@ export function useRouteSearch(onFound: (request: RouteSearchRequest) => void) {
       inFlight.current = controller;
 
       setStatus("loading");
-      setError(null);
+      setProblem(null);
 
       try {
         const located = await withLocation(request);
@@ -54,8 +58,10 @@ export function useRouteSearch(onFound: (request: RouteSearchRequest) => void) {
         if (controller.signal.aborted) return;
 
         setResult(null);
-        setError(
-          cause instanceof Error ? cause.message : "Route search failed.",
+        setProblem(
+          cause instanceof RouteSearchError || cause instanceof LocateError
+            ? cause.problem
+            : { code: "failed" },
         );
         setStatus("error");
       }
@@ -67,8 +73,8 @@ export function useRouteSearch(onFound: (request: RouteSearchRequest) => void) {
     inFlight.current?.abort();
     setStatus("idle");
     setResult(null);
-    setError(null);
+    setProblem(null);
   }, []);
 
-  return { status, result, error, search, reset };
+  return { status, result, problem, search, reset };
 }

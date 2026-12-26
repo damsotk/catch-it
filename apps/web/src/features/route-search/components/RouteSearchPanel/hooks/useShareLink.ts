@@ -12,7 +12,7 @@ export function useShareLink() {
     return () => clearTimeout(timer);
   }, [copied]);
 
-  const share = async (path: string) => {
+  const share = async (path: string, promptText: string) => {
     const url = new URL(path, window.location.href).href;
 
     try {
@@ -27,7 +27,7 @@ export function useShareLink() {
       }
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") return;
-      window.prompt("Copy this link:", url);
+      window.prompt(promptText, url);
     }
   };
 

@@ -1,4 +1,6 @@
 import { ArrowRightGlyph, ChevronUpGlyph } from "@/components/ui/icons";
+import { placeLabel } from "@/features/route-search/utils/myLocation";
+import { useLanguage } from "@/lib/useLanguage";
 
 type CollapsedSummaryProps = {
   route: { origin: string; destination: string } | null;
@@ -6,6 +8,7 @@ type CollapsedSummaryProps = {
 };
 
 export function CollapsedSummary({ route, visible }: CollapsedSummaryProps) {
+  const { t } = useLanguage();
   return (
     <div
       aria-hidden={!visible}
@@ -15,14 +18,14 @@ export function CollapsedSummary({ route, visible }: CollapsedSummaryProps) {
     >
       {route ? (
         <>
-          <span className="truncate">{route.origin}</span>
+          <span className="truncate">{placeLabel(route.origin, t)}</span>
           <span className="shrink-0 text-neutral-400">
             <ArrowRightGlyph />
           </span>
-          <span className="truncate">{route.destination}</span>
+          <span className="truncate">{placeLabel(route.destination, t)}</span>
         </>
       ) : (
-        "Where to?"
+        t.whereTo
       )}
       <span className="ml-auto shrink-0 text-neutral-400">
         <ChevronUpGlyph />

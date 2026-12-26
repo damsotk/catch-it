@@ -3,6 +3,7 @@ import type {
   Coordinates,
   RouteLeg,
   RouteLegStop,
+  RouteSearchProblem,
   RouteSearchRequest,
   RouteSearchResult,
 } from "@catch-it/core";
@@ -36,8 +37,8 @@ const MAX_OPTIONS = 15;
 
 type Timetable = Awaited<ReturnType<typeof getTimetable>>;
 
-function error(message: string, status: number) {
-  return NextResponse.json({ error: message }, { status });
+function error(problem: RouteSearchProblem, status: number) {
+  return NextResponse.json({ error: problem }, { status });
 }
 
 type Point = { lat: number; lon: number };
@@ -116,7 +117,11 @@ function toWireLeg(leg: EngineLeg, timetable: Timetable): RouteLeg {
   };
 }
 
-class PlaceError extends Error {}
+class PlaceError extends Error {
+  constructor(readonly problem: RouteSearchProblem) {
+    super(problem.code);
+  }
+}
 
 const isCoordinates = (value: unknown): value is Coordinates =>
   typeof value === "object" &&
@@ -136,8 +141,8 @@ function findPlace(
   if (place.walks.size === 0) {
     throw new PlaceError(
       place.location
-        ? "There are no stops within walking distance of your location. Choose a stop instead."
-        : `There is no stop called "${name}". Choose one from the suggestions.`,
+        ? { code: "noStopsNearby" }
+        : { code: "unknownStop", name },
     );
   }
 
@@ -149,21 +154,21 @@ export async function POST(request: Request) {
   try {
     body = await request.json();
   } catch {
-    return error("Invalid JSON body.", 400);
+    return error({ code: "failed" }, 400);
   }
 
   const origin = body.origin?.trim() ?? "";
   const destination = body.destination?.trim() ?? "";
 
   if (!origin || !destination) {
-    return error("Choose both where to start and where to go.", 400);
+    return error({ code: "missingPlaces" }, 400);
   }
 
   if (body.time && !/^\d{1,2}:\d{2}$/.test(body.time)) {
-    return error("This time could not be read. Choose it again.", 400);
+    return error({ code: "invalidTime" }, 400);
   }
   if (body.date && !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) {
-    return error("This date could not be read. Choose it again.", 400);
+    return error({ code: "invalidDate" }, 400);
   }
   const { date, startTimeSec } = resolveDeparture(
     body.time,
@@ -173,18 +178,12 @@ export async function POST(request: Request) {
   const timetable = await getTimetable();
 
   if (body.date && !timetable.runsByDate.has(toDateNum(date))) {
-    return error(
-      "The timetable does not cover this date. Choose an earlier or a later one.",
-      404,
-    );
+    return error({ code: "dateNotCovered" }, 404);
   }
 
   if (toDateNum(date) > timetable.feedEndDate) {
     console.error(`Timetable data expired on ${timetable.feedEndDate}.`);
-    return error(
-      "The timetable is out of date and is being updated. Try again later.",
-      503,
-    );
+    return error({ code: "timetableExpired" }, 503);
   }
 
   let from;
@@ -193,16 +192,13 @@ export async function POST(request: Request) {
     from = findPlace(timetable, origin, body.originLocation);
     to = findPlace(timetable, destination, body.destinationLocation);
   } catch (cause) {
-    if (cause instanceof PlaceError) return error(cause.message, 404);
+    if (cause instanceof PlaceError) return error(cause.problem, 404);
     throw cause;
   }
 
   const walkSec = walkBetween(from, to);
   if (walkSec === 0) {
-    return error(
-      "You are already there: the start and the destination are the same. Change one of them.",
-      400,
-    );
+    return error({ code: "samePlace" }, 400);
   }
 
   const search = body.arriveBy && body.time ? searchArrivals : searchDepartures;
@@ -217,14 +213,11 @@ export async function POST(request: Request) {
 
   if (options.length === 0 && walkSec !== null) {
     const minutes = Math.max(1, Math.round(walkSec / 60));
-    return error(`It is quicker to walk there: about ${minutes} min.`, 404);
+    return error({ code: "walkInstead", minutes }, 404);
   }
 
   if (options.length === 0) {
-    return error(
-      `Nothing goes from ${origin} to ${destination} around this time. Try another time or a stop nearby.`,
-      404,
-    );
+    return error({ code: "noConnection", origin, destination }, 404);
   }
 
   const result: RouteSearchResult = {

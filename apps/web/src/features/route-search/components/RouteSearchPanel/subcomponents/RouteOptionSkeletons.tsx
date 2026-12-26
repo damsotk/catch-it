@@ -1,3 +1,5 @@
+import { useLanguage } from "@/lib/useLanguage";
+
 const CARD_COUNT = 5;
 
 const Bar = ({ className }: { className: string }) => (
@@ -5,8 +7,9 @@ const Bar = ({ className }: { className: string }) => (
 );
 
 export function RouteOptionSkeletons() {
+  const { t } = useLanguage();
   return (
-    <div role="status" aria-label="Searching for routes" className="space-y-2">
+    <div role="status" aria-label={t.searchingRoutes} className="space-y-2">
       {Array.from({ length: CARD_COUNT }, (_, index) => (
         <div
           key={index}

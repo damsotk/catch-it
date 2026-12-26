@@ -1,4 +1,4 @@
-import type { RouteSearchRequest } from "@catch-it/core";
+import type { Messages, RouteSearchRequest } from "@catch-it/core";
 import { addDaysTo, formatDay, pragueClock } from "@/lib/pragueClock";
 
 export type RouteTimeMode = "now" | "depart" | "arrive";
@@ -35,9 +35,9 @@ export function toRequestTime({
   return { date, time, ...(mode === "arrive" && { arriveBy: true }) };
 }
 
-export function describeTime(when: RouteTime) {
-  if (when.mode === "now") return "Leave now";
-  if (!isComplete(when)) return "Choose a time";
-  const verb = when.mode === "arrive" ? "Arrive" : "Leave";
-  return `${verb} ${formatDay(when.date)}, ${when.time}`;
+export function describeTime(when: RouteTime, t: Messages) {
+  if (when.mode === "now") return t.leaveNow;
+  if (!isComplete(when)) return t.chooseTime;
+  const describe = when.mode === "arrive" ? t.arriveAt : t.leaveAt;
+  return describe(formatDay(when.date, t), when.time);
 }

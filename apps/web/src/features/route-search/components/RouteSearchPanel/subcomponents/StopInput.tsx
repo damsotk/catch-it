@@ -3,9 +3,11 @@ import type {
   PlaceField,
   RouteSearchFormState,
 } from "@/features/route-search/hooks/useRouteSearchForm";
+import { placeLabel } from "@/features/route-search/utils/myLocation";
 import { RouteInputRow } from "./RouteInputRow";
 import { StopSuggestionList } from "./StopSuggestionList";
 import { useStopCombobox } from "../hooks/useStopCombobox";
+import { useLanguage } from "@/lib/useLanguage";
 
 type StopInputProps = {
   form: RouteSearchFormState;
@@ -26,6 +28,7 @@ export function StopInput({
   placeholder,
   cardRef,
 }: StopInputProps) {
+  const { t } = useLanguage();
   const listId = useId();
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -53,7 +56,7 @@ export function StopInput({
       >
         <input
           {...combobox.inputProps}
-          value={value}
+          value={placeLabel(value, t)}
           placeholder={placeholder}
           autoComplete="off"
           role="combobox"
