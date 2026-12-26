@@ -9,8 +9,19 @@ import { MODE_COLORS } from "@/features/stops/constants/transitModes";
 const MAX_VISIBLE_LINES = 3;
 const ITEM_STAGGER_MS = 35;
 const LIST_GAP_PX = 4;
+const MIN_LIST_HEIGHT_PX = 120;
 
-type Position = { top: number; left: number; width: number };
+type Position = {
+  top: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+};
+
+function visibleBottom() {
+  const viewport = window.visualViewport;
+  return viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
+}
 
 function useAnchoredPosition(
   rowRef: RefObject<HTMLElement | null>,
@@ -25,15 +36,21 @@ function useAnchoredPosition(
       const row = rowRef.current?.getBoundingClientRect();
       const card = cardRef.current?.getBoundingClientRect();
       if (row && card) {
+        const top = row.bottom + LIST_GAP_PX;
         const next = {
-          top: row.bottom + LIST_GAP_PX,
+          top,
           left: card.left,
           width: card.width,
+          maxHeight: Math.max(
+            MIN_LIST_HEIGHT_PX,
+            visibleBottom() - top - LIST_GAP_PX,
+          ),
         };
         setPosition((current) =>
           current?.top === next.top &&
           current.left === next.left &&
-          current.width === next.width
+          current.width === next.width &&
+          current.maxHeight === next.maxHeight
             ? current
             : next,
         );
@@ -129,7 +146,7 @@ export function StopSuggestionList({
     <ul
       id={id}
       role="listbox"
-      className="fixed z-30 overflow-hidden rounded-2xl border border-white/10 bg-[#23262e]/90 py-1 shadow-xl shadow-black/50 backdrop-blur-2xl"
+      className="fixed z-30 overflow-x-hidden overflow-y-auto overscroll-contain rounded-2xl border border-white/10 bg-[#23262e]/90 py-1 shadow-xl shadow-black/50 backdrop-blur-2xl"
       style={position}
     >
       {suggestions.map((suggestion, index) => (

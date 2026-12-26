@@ -1,6 +1,7 @@
 import { useRef, useState, type FocusEvent } from "react";
 import type { RouteSearchStatus } from "@/features/route-search/hooks/useRouteSearch";
 import type { RouteQuery } from "@/features/route-search/hooks/useRouteSearchForm";
+import { preventFocusScroll } from "@/lib/preventFocusScroll";
 import { PHONE_QUERY, useMediaQuery } from "@/lib/useMediaQuery";
 import { useBottomSheet } from "./useBottomSheet";
 import { useElementHeight } from "./useElementHeight";
@@ -62,7 +63,9 @@ export function useRouteSearchPanel({
   }
 
   const onHeadFocus = (event: FocusEvent<HTMLElement>) => {
-    if (event.target.role === "combobox") sheet.setSnap("full");
+    if (event.target.role !== "combobox") return;
+    if (isPhone) preventFocusScroll(event.target);
+    sheet.setSnap("full");
   };
 
   return {
