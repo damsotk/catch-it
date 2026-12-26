@@ -111,7 +111,7 @@ export function StarGlyph({ filled }: { filled: boolean }) {
       stroke="currentColor"
       strokeWidth={1.6}
       strokeLinejoin="round"
-      className="h-4 w-4"
+      className="h-6 w-6 md:h-5 md:w-5"
     >
       <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.6Z" />
     </svg>
@@ -127,7 +127,7 @@ export function ShareGlyph() {
       strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="h-4 w-4"
+      className="h-6 w-6 md:h-5 md:w-5"
     >
       <path d="M12 14.5V3.5M8 7l4-3.5L16 7M7.5 10.5H6A1.5 1.5 0 0 0 4.5 12v7A1.5 1.5 0 0 0 6 20.5h12a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5h-1.5" />
     </svg>

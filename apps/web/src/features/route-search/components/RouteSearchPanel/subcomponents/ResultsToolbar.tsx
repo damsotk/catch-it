@@ -17,7 +17,7 @@ export function ResultsToolbar({
 }: ResultsToolbarProps) {
   const { t } = useLanguage();
   return (
-    <div className="-my-2 flex items-center justify-between pl-1">
+    <div className="mb-0 flex md:-mt-2 items-center justify-between pl-1">
       <span className="text-xs font-semibold text-neutral-400">
         {t.connections(count)}
       </span>

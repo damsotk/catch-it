@@ -14,7 +14,7 @@ export function FavoriteButton({ favorite, onToggle }: FavoriteButtonProps) {
       onClick={onToggle}
       aria-pressed={favorite}
       aria-label={favorite ? t.removeFavorite : t.addFavorite}
-      className={`flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center transition-colors ${
+      className={`flex h-12 w-12 md:h-11 md:w-11 shrink-0 cursor-pointer items-center justify-center transition-colors ${
         favorite ? "text-[#ffd60a]" : "text-neutral-400 hover:text-neutral-100"
       }`}
     >
